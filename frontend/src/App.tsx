@@ -115,7 +115,7 @@ function App() {
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col pt-3 sm:pt-4">
+      <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 sm:pt-4">
         <div
           className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6 ${page === "chat" ? "max-w-[1440px]" : "max-w-[1040px]"}`}
         >

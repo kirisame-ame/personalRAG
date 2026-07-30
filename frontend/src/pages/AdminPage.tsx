@@ -1,22 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
+import { ContentFormModal } from "../components/ContentFormModal";
 import { Modal } from "../components/Modal";
+import {
+  getApiBaseUrl,
+  readApiError,
+  type ContentEntry,
+  type ContentKind,
+} from "../content";
 
 type Source = { source_file: string; file_hash: string };
-type AdminTab = "documents" | "papers" | "publications";
+type AdminTab = "documents" | ContentKind;
 
 export function AdminPage() {
-  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
-    /\/$/,
-    "",
-  );
+  const apiBaseUrl = getApiBaseUrl();
   const [authenticated, setAuthenticated] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [files, setFiles] = useState<Source[]>([]);
+  const [entries, setEntries] = useState<Record<ContentKind, ContentEntry[]>>({
+    papers: [],
+    publications: [],
+  });
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [message, setMessage] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("documents");
   const [fileToRemove, setFileToRemove] = useState<string | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<ContentEntry | null>(null);
+  const [editingEntry, setEditingEntry] = useState<ContentEntry | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const loadFiles = useCallback(async () => {
     const response = await fetch(`${apiBaseUrl}/ingest/files`, {
@@ -27,16 +40,32 @@ export function AdminPage() {
     setFiles(data.items);
   }, [apiBaseUrl]);
 
+  const loadEntries = useCallback(
+    async (kind: ContentKind) => {
+      const response = await fetch(`${apiBaseUrl}/${kind}`);
+      if (!response.ok) return;
+      const data = (await response.json()) as { items: ContentEntry[] };
+      setEntries((current) => ({ ...current, [kind]: data.items }));
+    },
+    [apiBaseUrl],
+  );
+
+  const loadAll = useCallback(() => {
+    void loadFiles();
+    void loadEntries("papers");
+    void loadEntries("publications");
+  }, [loadFiles, loadEntries]);
+
   useEffect(() => {
     void fetch(`${apiBaseUrl}/admin/session`, { credentials: "include" })
       .then((response) => {
         if (response.ok) {
           setAuthenticated(true);
-          void loadFiles();
+          loadAll();
         }
       })
       .catch(() => undefined);
-  }, [apiBaseUrl, loadFiles]);
+  }, [apiBaseUrl, loadAll]);
 
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -53,7 +82,7 @@ export function AdminPage() {
     setAuthenticated(true);
     setPassword("");
     setMessage("");
-    void loadFiles();
+    loadAll();
   };
 
   const upload = async (event: React.FormEvent) => {
@@ -73,7 +102,7 @@ export function AdminPage() {
     }
   };
 
-  const remove = async (sourceFile: string) => {
+  const removeDocument = async (sourceFile: string) => {
     const response = await fetch(
       `${apiBaseUrl}/ingest/source/${encodeURIComponent(sourceFile)}?remove_file=true`,
       { method: "DELETE", credentials: "include" },
@@ -81,6 +110,44 @@ export function AdminPage() {
     setMessage(response.ok ? `${sourceFile} removed.` : await response.text());
     setFileToRemove(null);
     if (response.ok) void loadFiles();
+  };
+
+  const saveEntry = async (formData: FormData) => {
+    if (activeTab === "documents") return;
+    setSaving(true);
+    setFormError("");
+    const endpoint = editingEntry
+      ? `${apiBaseUrl}/${activeTab}/${editingEntry.id}`
+      : `${apiBaseUrl}/${activeTab}`;
+    const response = await fetch(endpoint, {
+      method: editingEntry ? "PUT" : "POST",
+      credentials: "include",
+      body: formData,
+    });
+    setSaving(false);
+    if (!response.ok) {
+      setFormError(await readApiError(response));
+      return;
+    }
+    setFormOpen(false);
+    setEditingEntry(null);
+    setMessage(`${activeTab === "papers" ? "Paper" : "Publication"} saved.`);
+    void loadEntries(activeTab);
+  };
+
+  const deleteContentEntry = async () => {
+    if (activeTab === "documents" || !entryToDelete) return;
+    const response = await fetch(
+      `${apiBaseUrl}/${activeTab}/${entryToDelete.id}`,
+      { method: "DELETE", credentials: "include" },
+    );
+    if (!response.ok) {
+      setMessage(await readApiError(response));
+    } else {
+      setMessage(`${entryToDelete.title} removed.`);
+      void loadEntries(activeTab);
+    }
+    setEntryToDelete(null);
   };
 
   if (!authenticated) {
@@ -94,12 +161,14 @@ export function AdminPage() {
         </h1>
         <form onSubmit={login} className="mt-10 flex flex-col gap-3">
           <input
+            required
             className="border border-[#aaa79e] bg-transparent p-3 font-mono text-xs"
             placeholder="USERNAME"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
           />
           <input
+            required
             className="border border-[#aaa79e] bg-transparent p-3 font-mono text-xs"
             placeholder="PASSWORD"
             type="password"
@@ -115,15 +184,16 @@ export function AdminPage() {
     );
   }
 
+  const activeEntries = activeTab === "documents" ? [] : entries[activeTab];
   return (
-    <section className="max-w-3xl py-12 sm:py-20">
+    <section className="max-w-4xl py-12 sm:py-20">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[#ed542c]">
             ADMIN / ARCHIVE
           </p>
           <h1 className="text-5xl leading-none font-medium tracking-[-.06em]">
-            Manage <em className="font-serif font-normal">documents.</em>
+            Manage <em className="font-serif font-normal">archive.</em>
           </h1>
         </div>
         <button
@@ -143,13 +213,17 @@ export function AdminPage() {
           <button
             key={tab}
             type="button"
-            onClick={() => setActiveTab(tab)}
+            onClick={() => {
+              setActiveTab(tab);
+              setMessage("");
+            }}
             className={`border-0 bg-transparent px-0 pb-3 capitalize ${activeTab === tab ? "text-[#ed542c] underline underline-offset-4" : "text-[#68665f]"}`}
           >
             {tab}
           </button>
         ))}
       </div>
+
       {activeTab === "documents" ? (
         <>
           <form
@@ -175,12 +249,11 @@ export function AdminPage() {
             </span>
             <button
               disabled={!selectedFiles?.length}
-              className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] disabled:cursor-not-allowed disabled:opacity-35"
+              className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] disabled:opacity-35"
             >
               UPLOAD ↗
             </button>
           </form>
-          {message && <p className="mt-4 text-sm text-[#ed542c]">{message}</p>}
           <div className="mt-8 divide-y divide-[#c3c0b7] border-y border-[#aaa79e]">
             {files.map((file) => (
               <div
@@ -190,7 +263,7 @@ export function AdminPage() {
                 <span className="min-w-0 break-words">{file.source_file}</span>
                 <button
                   onClick={() => setFileToRemove(file.source_file)}
-                  className="shrink-0 cursor-pointer text-[#ed542c] underline"
+                  className="shrink-0 text-[#ed542c] underline"
                 >
                   REMOVE
                 </button>
@@ -204,17 +277,66 @@ export function AdminPage() {
           </div>
         </>
       ) : (
-        <div className="border-b border-[#aaa79e] py-8 text-sm leading-6 text-[#68665f]">
-          Management for {activeTab} will be added here.
-        </div>
+        <>
+          <div className="flex justify-end border-b border-[#aaa79e] py-5">
+            <button
+              onClick={() => {
+                setEditingEntry(null);
+                setFormError("");
+                setFormOpen(true);
+              }}
+              className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] hover:bg-[#ed542c]"
+            >
+              ADD {activeTab === "papers" ? "PAPER" : "PUBLICATION"} ↗
+            </button>
+          </div>
+          <div className="mt-8 divide-y divide-[#c3c0b7] border-y border-[#aaa79e]">
+            {activeEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between gap-4 py-4"
+              >
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-sm font-medium">
+                    {entry.title}
+                  </p>
+                  <p className="mt-1 mb-0 truncate font-mono text-[10px] text-[#68665f]">
+                    {entry.url}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-3 font-mono text-[10px]">
+                  <button
+                    onClick={() => {
+                      setEditingEntry(entry);
+                      setFormError("");
+                      setFormOpen(true);
+                    }}
+                    className="underline"
+                  >
+                    EDIT
+                  </button>
+                  <button
+                    onClick={() => setEntryToDelete(entry)}
+                    className="text-[#ed542c] underline"
+                  >
+                    REMOVE
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!activeEntries.length && (
+              <p className="py-4 text-sm text-[#68665f]">No {activeTab} yet.</p>
+            )}
+          </div>
+        </>
       )}
+      {message && <p className="mt-4 text-sm text-[#ed542c]">{message}</p>}
+
       <Modal
         open={fileToRemove !== null}
         title="REMOVE DOCUMENT?"
         confirmLabel="REMOVE"
-        onConfirm={() => {
-          if (fileToRemove) void remove(fileToRemove);
-        }}
+        onConfirm={() => fileToRemove && void removeDocument(fileToRemove)}
         onCancel={() => setFileToRemove(null)}
       >
         <p className="m-0">
@@ -222,6 +344,32 @@ export function AdminPage() {
           stored files?
         </p>
       </Modal>
+      <Modal
+        open={entryToDelete !== null}
+        title={`REMOVE ${activeTab === "papers" ? "PAPER" : "PUBLICATION"}?`}
+        confirmLabel="REMOVE"
+        onConfirm={() => void deleteContentEntry()}
+        onCancel={() => setEntryToDelete(null)}
+      >
+        <p className="m-0">
+          Permanently remove <strong>{entryToDelete?.title}</strong>?
+        </p>
+      </Modal>
+      {activeTab !== "documents" && formOpen && (
+        <ContentFormModal
+          key={editingEntry?.id || "new"}
+          open={formOpen}
+          kindLabel={activeTab === "papers" ? "paper" : "publication"}
+          entry={editingEntry}
+          saving={saving}
+          error={formError}
+          onCancel={() => {
+            setFormOpen(false);
+            setEditingEntry(null);
+          }}
+          onSubmit={(data) => void saveEntry(data)}
+        />
+      )}
     </section>
   );
 }

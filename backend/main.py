@@ -12,15 +12,18 @@ from slowapi.extension import _rate_limit_exceeded_handler
 
 from api.ingest import router as ingest_router
 from api.admin import router as admin_router
+from api.content import router as content_router
 from api.deps import close_checkpointer, delete_all_messages, get_checkpointer
 from api.query import router as query_router
 from api.ratelimit import limiter
 from controllers.vector_store import ensure_indexed
+from controllers.content import initialize_content_tables
 
 
 @asynccontextmanager
 async def warm_vector_store(app: FastAPI):
     ensure_indexed()
+    initialize_content_tables()
     get_checkpointer()
     try:
         yield
@@ -60,6 +63,7 @@ app.add_middleware(
 app.include_router(ingest_router, prefix="/ingest")
 app.include_router(admin_router)
 app.include_router(query_router, prefix="/query")
+app.include_router(content_router)
 
 
 class DeleteRequest(BaseModel):
