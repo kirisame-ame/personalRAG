@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-  getApiBaseUrl,
+  getCachedContentEntries,
+  getContentEntries,
   resolveApiUrl,
   type ContentEntry,
   type ContentKind,
@@ -13,26 +14,32 @@ type ArchivePageProps = {
 };
 
 export function ArchivePage({ kind, eyebrow, title }: ArchivePageProps) {
-  const [items, setItems] = useState<ContentEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<ContentEntry[]>(
+    () => getCachedContentEntries(kind) ?? [],
+  );
+  const [loading, setLoading] = useState(
+    () => getCachedContentEntries(kind) === undefined,
+  );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch(`${getApiBaseUrl()}/${kind}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Archive unavailable");
-        const data = (await response.json()) as { items: ContentEntry[] };
-        setItems(data.items);
+    let active = true;
+    void getContentEntries(kind)
+      .then((entries) => {
+        if (active) setItems(entries);
       })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === "AbortError")
-          return;
-        setError("The archive could not be loaded. Please try again later.");
+      .catch(() => {
+        if (active) {
+          setError("The archive could not be loaded. Please try again later.");
+        }
       })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [kind]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase();

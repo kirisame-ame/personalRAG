@@ -19,6 +19,8 @@ A starter personal RAG (retrieval-augmented generation) project with a small Fas
 
 Hot reload for both services using a compose override.
 
+If Windows reserves host port 5200, set `BACKEND_HOST_PORT` to an available port such as `15200` before starting Compose. The backend still listens on port 5200 inside Docker.
+
 ```sh
 docker compose --profile dev -f compose.yml -f compose.dev.yml up -d --build
 ```

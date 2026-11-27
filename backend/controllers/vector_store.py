@@ -49,10 +49,7 @@ def get_vector_store() -> Chroma:
 
 def ensure_indexed() -> Chroma:
     vector_store = get_vector_store()
-    try:
-        existing_count = vector_store._collection.count()
-    except Exception:
-        existing_count = 0
+    existing_count = vector_store._collection.count()
 
     if existing_count > 0:
         return vector_store

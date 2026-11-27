@@ -18,7 +18,7 @@ from controllers.content import (
     update_entry,
 )
 
-router = APIRouter(tags=["content"])
+router = APIRouter(prefix="/content", tags=["content"])
 
 MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -49,7 +49,7 @@ def _entry_response(kind: ContentKind, entry: dict) -> ContentEntry:
         publication_date=entry["publication_date"],
         created_at=entry["created_at"].isoformat(),
         updated_at=entry["updated_at"].isoformat(),
-        thumbnail_url=f"/{kind}/{entry['id']}/thumbnail?v={version}",
+        thumbnail_url=f"/content/{kind}/{entry['id']}/thumbnail?v={version}",
     )
 
 
@@ -102,13 +102,13 @@ async def _read_thumbnail(
 
 
 def _kind(kind: str) -> ContentKind:
-    if kind not in {"papers", "publications"}:
+    if kind not in {"research", "writings"}:
         raise HTTPException(status_code=404, detail="Content type not found")
     return kind
 
 
 @router.get("/{kind}", response_model=ContentListResponse)
-def get_entries(kind: Literal["papers", "publications"]) -> ContentListResponse:
+def get_entries(kind: Literal["research", "writings"]) -> ContentListResponse:
     resolved = _kind(kind)
     return ContentListResponse(
         items=[_entry_response(resolved, entry) for entry in list_entries(resolved)]
@@ -116,7 +116,7 @@ def get_entries(kind: Literal["papers", "publications"]) -> ContentListResponse:
 
 
 @router.get("/{kind}/{entry_id}/thumbnail")
-def thumbnail(kind: Literal["papers", "publications"], entry_id: UUID) -> Response:
+def thumbnail(kind: Literal["research", "writings"], entry_id: UUID) -> Response:
     resolved = _kind(kind)
     image = get_thumbnail(resolved, entry_id)
     if image is None:
@@ -135,7 +135,7 @@ def thumbnail(kind: Literal["papers", "publications"], entry_id: UUID) -> Respon
 
 @router.post("/{kind}", response_model=ContentEntry, status_code=201)
 async def add_entry(
-    kind: Literal["papers", "publications"],
+    kind: Literal["research", "writings"],
     url: Annotated[str, Form()],
     title: Annotated[str, Form()],
     description: Annotated[str, Form()],
@@ -160,7 +160,7 @@ async def add_entry(
 
 @router.put("/{kind}/{entry_id}", response_model=ContentEntry)
 async def edit_entry(
-    kind: Literal["papers", "publications"],
+    kind: Literal["research", "writings"],
     entry_id: UUID,
     url: Annotated[str, Form()],
     title: Annotated[str, Form()],
@@ -189,7 +189,7 @@ async def edit_entry(
 
 @router.delete("/{kind}/{entry_id}", status_code=204)
 def remove_entry(
-    kind: Literal["papers", "publications"],
+    kind: Literal["research", "writings"],
     entry_id: UUID,
     _: None = Depends(require_admin),
 ) -> Response:

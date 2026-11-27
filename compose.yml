@@ -38,7 +38,7 @@ services:
     volumes:
       - backend-data:/app/data
     ports:
-      - "5200:5200"
+      - "${BACKEND_HOST_PORT:-5200}:5200"
     command:
       ["fastapi", "run", "main.py", "--port", "5200", "--host", "0.0.0.0"]
     depends_on:

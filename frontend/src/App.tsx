@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react";
 import { ChatPage } from "./pages/ChatPage";
-import { PapersPage } from "./pages/PapersPage";
-import { PublicationsPage } from "./pages/PublicationsPage";
+import { ResearchPage } from "./pages/ResearchPage";
+import { WritingsPage } from "./pages/WritingsPage";
 import { AdminPage } from "./pages/AdminPage";
 
-export type Page = "chat" | "papers" | "publications" | "admin";
+export type Page = "chat" | "research" | "writings" | "admin";
 
 const pages: { id: Page; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "↗" },
-  { id: "papers", label: "Papers", icon: "◫" },
-  { id: "publications", label: "Publications", icon: "↗" },
+  { id: "research", label: "Research", icon: "◫" },
+  { id: "writings", label: "Writings", icon: "↗" },
 ];
 
 const pageFromPath = (): Page => {
   const path = window.location.pathname.replace(/\/$/, "");
   if (path === "/admin") return "admin";
-  if (path === "/papers") return "papers";
-  if (path === "/publications") return "publications";
+  if (path === "/research") return "research";
+  if (path === "/papers") {
+    window.history.replaceState({}, "", "/research");
+    return "research";
+  }
+  if (path === "/writings") return "writings";
+  if (path === "/publications") {
+    window.history.replaceState({}, "", "/writings");
+    return "writings";
+  }
   return "chat";
 };
 
@@ -115,7 +123,10 @@ function App() {
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 sm:pt-4">
+      <main
+        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 sm:pt-4"
+        style={{ scrollbarGutter: "stable" }}
+      >
         <div
           className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6 ${page === "chat" ? "max-w-[1440px]" : "max-w-[1040px]"}`}
         >
@@ -124,8 +135,8 @@ function App() {
             {page.toUpperCase()}
           </div>
           {page === "chat" && <ChatPage />}
-          {page === "papers" && <PapersPage />}
-          {page === "publications" && <PublicationsPage />}
+          {page === "research" && <ResearchPage />}
+          {page === "writings" && <WritingsPage />}
           {page === "admin" && <AdminPage />}
         </div>
       </main>

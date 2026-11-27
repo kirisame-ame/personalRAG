@@ -1,4 +1,4 @@
-export type ContentKind = "papers" | "publications";
+export type ContentKind = "research" | "writings";
 
 export type ContentEntry = {
   id: string;
@@ -10,6 +10,67 @@ export type ContentEntry = {
   created_at: string;
   updated_at: string;
 };
+
+type ContentCache = {
+  entries?: ContentEntry[];
+  stale: boolean;
+  version: number;
+};
+
+const contentCache = new Map<ContentKind, ContentCache>();
+const contentRequests = new Map<
+  ContentKind,
+  { version: number; token: symbol; promise: Promise<ContentEntry[]> }
+>();
+
+function getContentCache(kind: ContentKind) {
+  let cache = contentCache.get(kind);
+  if (!cache) {
+    cache = { stale: true, version: 0 };
+    contentCache.set(kind, cache);
+  }
+  return cache;
+}
+
+export function getCachedContentEntries(kind: ContentKind) {
+  const cache = contentCache.get(kind);
+  return cache && !cache.stale ? cache.entries : undefined;
+}
+
+export function markContentStale(kind: ContentKind) {
+  const cache = getContentCache(kind);
+  cache.stale = true;
+  cache.version += 1;
+}
+
+export function getContentEntries(kind: ContentKind): Promise<ContentEntry[]> {
+  const cache = getContentCache(kind);
+  if (cache.entries && !cache.stale) return Promise.resolve(cache.entries);
+
+  const activeRequest = contentRequests.get(kind);
+  if (activeRequest?.version === cache.version) return activeRequest.promise;
+
+  const version = cache.version;
+  const token = Symbol(kind);
+  const promise = (async () => {
+    const response = await fetch(`${getApiBaseUrl()}/content/${kind}`);
+    if (!response.ok) throw new Error("Archive unavailable");
+    const data = (await response.json()) as { items: ContentEntry[] };
+
+    if (cache.version !== version) return getContentEntries(kind);
+
+    cache.entries = data.items;
+    cache.stale = false;
+    return data.items;
+  })().finally(() => {
+    if (contentRequests.get(kind)?.token === token) {
+      contentRequests.delete(kind);
+    }
+  });
+
+  contentRequests.set(kind, { version, token, promise });
+  return promise;
+}
 
 export function getApiBaseUrl() {
   return (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");

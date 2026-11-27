@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ContentFormModal } from "../components/ContentFormModal";
 import { Modal } from "../components/Modal";
 import {
+  getCachedContentEntries,
+  getContentEntries,
   getApiBaseUrl,
+  markContentStale,
   readApiError,
   type ContentEntry,
   type ContentKind,
@@ -18,8 +21,8 @@ export function AdminPage() {
   const [password, setPassword] = useState("");
   const [files, setFiles] = useState<Source[]>([]);
   const [entries, setEntries] = useState<Record<ContentKind, ContentEntry[]>>({
-    papers: [],
-    publications: [],
+    research: getCachedContentEntries("research") ?? [],
+    writings: getCachedContentEntries("writings") ?? [],
   });
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [message, setMessage] = useState("");
@@ -42,18 +45,20 @@ export function AdminPage() {
 
   const loadEntries = useCallback(
     async (kind: ContentKind) => {
-      const response = await fetch(`${apiBaseUrl}/${kind}`);
-      if (!response.ok) return;
-      const data = (await response.json()) as { items: ContentEntry[] };
-      setEntries((current) => ({ ...current, [kind]: data.items }));
+      try {
+        const contentEntries = await getContentEntries(kind);
+        setEntries((current) => ({ ...current, [kind]: contentEntries }));
+      } catch {
+        // Keep the current list if the API is unavailable.
+      }
     },
-    [apiBaseUrl],
+    [],
   );
 
   const loadAll = useCallback(() => {
     void loadFiles();
-    void loadEntries("papers");
-    void loadEntries("publications");
+    void loadEntries("research");
+    void loadEntries("writings");
   }, [loadFiles, loadEntries]);
 
   useEffect(() => {
@@ -76,7 +81,7 @@ export function AdminPage() {
       body: JSON.stringify({ username, password }),
     });
     if (!response.ok) {
-      setMessage("Invalid credentials.");
+      setMessage(await readApiError(response));
       return;
     }
     setAuthenticated(true);
@@ -117,8 +122,8 @@ export function AdminPage() {
     setSaving(true);
     setFormError("");
     const endpoint = editingEntry
-      ? `${apiBaseUrl}/${activeTab}/${editingEntry.id}`
-      : `${apiBaseUrl}/${activeTab}`;
+      ? `${apiBaseUrl}/content/${activeTab}/${editingEntry.id}`
+      : `${apiBaseUrl}/content/${activeTab}`;
     const response = await fetch(endpoint, {
       method: editingEntry ? "PUT" : "POST",
       credentials: "include",
@@ -131,20 +136,22 @@ export function AdminPage() {
     }
     setFormOpen(false);
     setEditingEntry(null);
-    setMessage(`${activeTab === "papers" ? "Paper" : "Publication"} saved.`);
+    setMessage(`${activeTab === "research" ? "Research item" : "Writing"} saved.`);
+    markContentStale(activeTab);
     void loadEntries(activeTab);
   };
 
   const deleteContentEntry = async () => {
     if (activeTab === "documents" || !entryToDelete) return;
     const response = await fetch(
-      `${apiBaseUrl}/${activeTab}/${entryToDelete.id}`,
+      `${apiBaseUrl}/content/${activeTab}/${entryToDelete.id}`,
       { method: "DELETE", credentials: "include" },
     );
     if (!response.ok) {
       setMessage(await readApiError(response));
     } else {
       setMessage(`${entryToDelete.title} removed.`);
+      markContentStale(activeTab);
       void loadEntries(activeTab);
     }
     setEntryToDelete(null);
@@ -209,7 +216,7 @@ export function AdminPage() {
         </button>
       </div>
       <div className="mt-10 flex gap-5 border-b border-[#aaa79e] font-mono text-xs">
-        {(["documents", "papers", "publications"] as AdminTab[]).map((tab) => (
+        {(["documents", "research", "writings"] as AdminTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -287,7 +294,7 @@ export function AdminPage() {
               }}
               className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] hover:bg-[#ed542c]"
             >
-              ADD {activeTab === "papers" ? "PAPER" : "PUBLICATION"} ↗
+              ADD {activeTab === "research" ? "RESEARCH" : "WRITING"} ↗
             </button>
           </div>
           <div className="mt-8 divide-y divide-[#c3c0b7] border-y border-[#aaa79e]">
@@ -346,7 +353,7 @@ export function AdminPage() {
       </Modal>
       <Modal
         open={entryToDelete !== null}
-        title={`REMOVE ${activeTab === "papers" ? "PAPER" : "PUBLICATION"}?`}
+        title={`REMOVE ${activeTab === "research" ? "RESEARCH ITEM" : "WRITING"}?`}
         confirmLabel="REMOVE"
         onConfirm={() => void deleteContentEntry()}
         onCancel={() => setEntryToDelete(null)}
@@ -359,7 +366,7 @@ export function AdminPage() {
         <ContentFormModal
           key={editingEntry?.id || "new"}
           open={formOpen}
-          kindLabel={activeTab === "papers" ? "paper" : "publication"}
+          kindLabel={activeTab === "research" ? "research item" : "writing"}
           entry={editingEntry}
           saving={saving}
           error={formError}
