@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    volumes:
+      - backend-data:/app/data
     command:
       ["fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "5200"]
     ports:
@@ -16,7 +18,7 @@ services:
       CHROMA_HOST: chromadb
       CHROMA_PORT: "8000"
       CHROMA_SSL: "false"
-      POSTGRES_URI: postgresql://personalrag:personalrag@postgres:5432/personalrag
+      POSTGRES_URI: postgresql://personalrag:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/personalrag
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET}
@@ -52,7 +54,7 @@ services:
     environment:
       POSTGRES_DB: personalrag
       POSTGRES_USER: personalrag
-      POSTGRES_PASSWORD: personalrag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     expose:
@@ -75,5 +77,6 @@ services:
       retries: 5
 
 volumes:
+  backend-data:
   chroma-data:
   postgres-data:

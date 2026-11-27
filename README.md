@@ -59,6 +59,10 @@ docker build -f frontend/Dockerfile \
 
 ## Docker prod
 
+Set `POSTGRES_PASSWORD` to a strong URL-safe value before starting either production Compose file. Keep the admin credentials and session secret in the runtime environment as well.
+
+Local PDFs in `backend/data` are excluded from images. Upload documents through the admin interface after a fresh deployment; Docker stores uploaded files in the `backend-data` volume.
+
 ```sh
 docker compose -f compose.yml up -d --build
 ```

@@ -1,17 +1,17 @@
-FROM node:25-alpine3.23 as builder
+FROM node:slim AS builder
 
 WORKDIR /app
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY . .
 
 RUN npm run build
 
-FROM nginx:1.29.8-alpine3.23 AS production
+FROM nginx:stable-alpine AS production
 
-COPY --from=builder /app/dist /.static
+COPY --from=builder /app/dist /usr/share/nginx/html
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
