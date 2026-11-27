@@ -9,11 +9,10 @@ import {
 
 type ArchivePageProps = {
   kind: ContentKind;
-  eyebrow: string;
   title: React.ReactNode;
 };
 
-export function ArchivePage({ kind, eyebrow, title }: ArchivePageProps) {
+export function ArchivePage({ kind, title }: ArchivePageProps) {
   const [items, setItems] = useState<ContentEntry[]>(
     () => getCachedContentEntries(kind) ?? [],
   );
@@ -52,10 +51,7 @@ export function ArchivePage({ kind, eyebrow, title }: ArchivePageProps) {
     : items;
 
   return (
-    <section className="py-12 sm:py-20">
-      <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[#ed542c]">
-        {eyebrow}
-      </p>
+    <section className="py-5">
       <h1 className="max-w-3xl text-5xl leading-none font-medium tracking-[-.06em] sm:text-7xl">
         {title}
       </h1>
@@ -91,7 +87,7 @@ export function ArchivePage({ kind, eyebrow, title }: ArchivePageProps) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group block border-t border-[#aaa79e] pt-3 text-inherit no-underline"
+                  className="group block cursor-pointer border-t border-[#aaa79e] pt-3 text-inherit no-underline"
                 >
                   <div className="aspect-square overflow-hidden bg-[#d8d5cd]">
                     <img

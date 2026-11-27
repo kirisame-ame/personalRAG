@@ -10,6 +10,15 @@ const initialMessages: Message[] = [
 ];
 const chatStorageKey = "personal-rag-chat-messages";
 
+function ensureBaseGreeting(messages: Message[]): Message[] {
+  const greeting = initialMessages[0];
+  const hasGreetingFirst =
+    messages[0]?.role === greeting.role &&
+    messages[0]?.content === greeting.content;
+
+  return hasGreetingFirst ? messages : [greeting, ...messages];
+}
+
 export function ChatPage() {
   const threadId = localStorage.getItem("rag-thread-id") ?? crypto.randomUUID();
 
@@ -35,8 +44,13 @@ export function ChatPage() {
           typeof (message as Message).content === "string",
         ),
       );
+      const nonEmptyMessages = validMessages.filter(
+        (message) => message.content.trim().length > 0,
+      );
 
-      return validMessages.length > 0 ? validMessages : initialMessages;
+      return nonEmptyMessages.length > 0
+        ? ensureBaseGreeting(nonEmptyMessages)
+        : initialMessages;
     } catch {
       return initialMessages;
     }
@@ -105,9 +119,11 @@ export function ChatPage() {
                 (message as Message).role === "assistant") &&
               typeof (message as Message).content === "string",
             ),
-        );
+        ).filter((message) => message.content.trim().length > 0);
 
-        if (serverMessages.length > 0) setMessages(serverMessages);
+        if (serverMessages.length > 0) {
+          setMessages(ensureBaseGreeting(serverMessages));
+        }
       } catch {
         // Keep localStorage history if the server history is unavailable.
       }
@@ -277,17 +293,33 @@ export function ChatPage() {
         {messages.map((message, index) => (
           <div
             key={`${message.role}-${index}`}
-            className="mb-6 flex min-w-0 flex-col gap-1 sm:flex-row sm:gap-[18px]"
+            className="mb-6 flex min-w-0 flex-col gap-1 border-t border-[#c3c0b7] pt-3 sm:flex-row sm:gap-[18px]"
           >
             <span
-              className={`shrink-0 font-mono text-[10px] ${message.role === "assistant" ? "text-[#ed542c]" : "text-[#1c59fd]"} sm:basis-[74px] sm:pt-1 sm:text-[12px]`}
+              className={`shrink-0 font-mono text-[14px] ${message.role === "assistant" ? "text-[#ed542c]" : "text-[#1c59fd]"} sm:basis-[74px] sm:pt-1 sm:text-[12px]`}
             >
-              {message.role === "assistant" ? "AI / SYSTEM" : "YOU / NOW"}
+              {message.role === "assistant" ? "AI" : "YOU"}
             </span>
             <div
               className={`max-w-full min-w-0 text-[15px] leading-[1.6] break-words ${message.role === "user" ? "font-mono text-[13px]" : ""}`}
             >
-              {message.role === "assistant" ? (
+              {message.role === "assistant" &&
+              message.content === "Thinking..." ? (
+                <span className="inline-flex items-baseline" role="status">
+                  Thinking
+                  <span className="ml-1 inline-flex" aria-hidden="true">
+                    {[0, 1, 2].map((index) => (
+                      <span
+                        key={index}
+                        className="thinking-dot"
+                        style={{ animationDelay: `${index * 160}ms` }}
+                      >
+                        .
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              ) : message.role === "assistant" ? (
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
@@ -296,7 +328,7 @@ export function ChatPage() {
                         {...props}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#ed542c] underline decoration-1 underline-offset-2 transition-opacity hover:opacity-70"
+                        className="cursor-pointer text-[#ed542c] underline decoration-1 underline-offset-2 transition-opacity hover:opacity-70"
                       />
                     ),
                   }}
@@ -329,7 +361,7 @@ export function ChatPage() {
         <button
           type="submit"
           disabled={!canSend}
-          className="border-0 border-l border-[#aaa79e] bg-[#151515] px-5 font-mono text-[11px] text-[#eeece6] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35 sm:px-8"
+          className="cursor-pointer border-0 border-l border-[#aaa79e] bg-[#151515] px-5 font-mono text-[11px] text-[#eeece6] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35 sm:px-8"
         >
           {isLoading ? "WORKING" : "SEND ↗"}
         </button>

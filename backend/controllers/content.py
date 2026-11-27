@@ -17,56 +17,8 @@ def _connect():
     return psycopg.connect(get_postgres_uri(), row_factory=dict_row)
 
 
-def _migrate_renamed_table(cursor, old_table: str, new_table: str) -> None:
-    cursor.execute(
-        "SELECT to_regclass(%s) AS old_table, to_regclass(%s) AS new_table",
-        (old_table, new_table),
-    )
-    tables = cursor.fetchone()
-    if tables["old_table"] is None:
-        return
-
-    if tables["new_table"] is None:
-        cursor.execute(f"ALTER TABLE {old_table} RENAME TO {new_table}")
-        return
-
-    cursor.execute(f"""
-        SELECT EXISTS (
-            SELECT 1
-            FROM {old_table} AS old
-            JOIN {new_table} AS current USING (id)
-            WHERE ROW(old.url, old.title, old.description,
-                      old.publication_date, old.thumbnail,
-                      old.thumbnail_mime, old.created_at, old.updated_at)
-               IS DISTINCT FROM
-                  ROW(current.url, current.title, current.description,
-                      current.publication_date, current.thumbnail,
-                      current.thumbnail_mime, current.created_at,
-                      current.updated_at)
-        ) AS has_conflicts
-    """)
-    if cursor.fetchone()["has_conflicts"]:
-        raise RuntimeError(
-            f"{old_table} and {new_table} contain different rows with the same ID"
-        )
-
-    cursor.execute(f"""
-        INSERT INTO {new_table} (
-            id, url, title, description, publication_date,
-            thumbnail, thumbnail_mime, created_at, updated_at
-        )
-        SELECT id, url, title, description, publication_date,
-               thumbnail, thumbnail_mime, created_at, updated_at
-        FROM {old_table}
-        ON CONFLICT (id) DO NOTHING
-    """)
-    cursor.execute(f"DROP TABLE {old_table}")
-
-
 def initialize_content_tables() -> None:
     with _connect() as connection, connection.cursor() as cursor:
-        _migrate_renamed_table(cursor, "publications", "writings")
-        _migrate_renamed_table(cursor, "papers", "research")
         for table in TABLES:
             cursor.execute(f"""
                 CREATE TABLE IF NOT EXISTS {table} (

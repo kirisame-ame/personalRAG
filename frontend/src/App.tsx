@@ -9,7 +9,7 @@ export type Page = "chat" | "research" | "writings" | "admin";
 const pages: { id: Page; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "↗" },
   { id: "research", label: "Research", icon: "◫" },
-  { id: "writings", label: "Writings", icon: "↗" },
+  { id: "writings", label: "Writings", icon: "✎" },
 ];
 
 const pageFromPath = (): Page => {

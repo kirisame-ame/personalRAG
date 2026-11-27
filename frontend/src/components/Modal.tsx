@@ -36,12 +36,12 @@ export function Modal({
 
   return (
     <div
-      className="absolute inset-0 z-20 flex items-center justify-center bg-[rgba(21,21,21,.28)] p-4"
+      className="absolute inset-0 z-20 flex cursor-pointer items-center justify-center bg-[rgba(21,21,21,.28)] p-4"
       role="presentation"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_24px_rgba(21,21,21,.16)]"
+        className="w-full max-w-sm cursor-auto border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_24px_rgba(21,21,21,.16)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

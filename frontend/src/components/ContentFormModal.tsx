@@ -62,12 +62,12 @@ export function ContentFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[rgba(21,21,21,.35)] p-4"
+      className="fixed inset-0 z-30 flex cursor-pointer items-center justify-center overflow-y-auto bg-[rgba(21,21,21,.35)] p-4"
       role="presentation"
       onMouseDown={() => !saving && onCancel()}
     >
       <form
-        className="my-auto w-full max-w-xl border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_28px_rgba(21,21,21,.2)]"
+        className="my-auto w-full max-w-xl cursor-auto border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_28px_rgba(21,21,21,.2)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
