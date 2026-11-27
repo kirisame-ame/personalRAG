@@ -66,7 +66,7 @@ services:
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
       - CHROMA_SSL=false
-      - POSTGRES_URI=postgresql://personalrag:personalrag@postgres:5432/personalrag
+      - POSTGRES_PASSWORD=personalrag
       - ADMIN_USERNAME=admin
       - ADMIN_PASSWORD=admin
       - ADMIN_SESSION_SECRET=local-development-secret-change-me

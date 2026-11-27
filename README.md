@@ -59,7 +59,7 @@ docker build -f frontend/Dockerfile \
 
 ## Docker prod
 
-Set `POSTGRES_PASSWORD` to a strong URL-safe value before starting either production Compose file. Keep the admin credentials and session secret in the runtime environment as well.
+Set `POSTGRES_PASSWORD` to a strong value before starting either production Compose file. An unset value prevents a new production PostgreSQL database from initializing. The development override uses its own local password. Keep the admin credentials and session secret in the runtime environment as well.
 
 Local PDFs in `backend/data` are excluded from images. Upload documents through the admin interface after a fresh deployment; Docker stores uploaded files in the `backend-data` volume.
 

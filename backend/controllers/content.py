@@ -6,13 +6,15 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
+from controllers.postgres_config import get_postgres_uri
+
 ContentKind = Literal["papers", "publications"]
 
 TABLES: tuple[ContentKind, ...] = ("papers", "publications")
 
 
 def _connect():
-    return psycopg.connect(os.environ["POSTGRES_URI"], row_factory=dict_row)
+    return psycopg.connect(get_postgres_uri(), row_factory=dict_row)
 
 
 def initialize_content_tables() -> None:

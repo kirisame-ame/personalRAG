@@ -12,6 +12,7 @@ from langchain.agents.middleware import Runtime, before_model
 from langchain.tools import tool
 
 from controllers.vector_store import ensure_indexed
+from controllers.postgres_config import get_postgres_uri
 
 load_dotenv()
 
@@ -82,14 +83,14 @@ def trim_messages(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
 
 
 def delete_all_messages(thread):
-    with PostgresSaver.from_conn_string(os.getenv("POSTGRES_URI")) as checkpointer:
+    with PostgresSaver.from_conn_string(get_postgres_uri()) as checkpointer:
         checkpointer.delete_thread(thread)
 
 
 @lru_cache(maxsize=1)
 def get_checkpointer():
     global _checkpointer_context
-    checkpointer_context = PostgresSaver.from_conn_string(os.environ["POSTGRES_URI"])
+    checkpointer_context = PostgresSaver.from_conn_string(get_postgres_uri())
     _checkpointer_context = checkpointer_context
     checkpointer = checkpointer_context.__enter__()
     checkpointer.setup()
