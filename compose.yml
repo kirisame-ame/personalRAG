@@ -1,3 +1,5 @@
+# Local development only: used together with compose.dev.yml (see Makefile).
+# Production is deployed on Coolify from the backend/ and frontend/ Dockerfiles.
 services:
   postgres:
     image: postgres:16-alpine

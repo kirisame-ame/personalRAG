@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Modal } from "../components/Modal";
+import { readApiError } from "../content";
 
 type Message = { role: "user" | "assistant"; content: string };
+type ThreadSession = { id: string; token: string };
 
 const initialMessages: Message[] = [
   { role: "assistant", content: "Ask a question about me!" },
 ];
 const chatStorageKey = "personal-rag-chat-messages";
+const threadStorageKey = "personal-rag-thread";
 
 function ensureBaseGreeting(messages: Message[]): Message[] {
   const greeting = initialMessages[0];
@@ -19,10 +22,32 @@ function ensureBaseGreeting(messages: Message[]): Message[] {
   return hasGreetingFirst ? messages : [greeting, ...messages];
 }
 
-export function ChatPage() {
-  const threadId = localStorage.getItem("rag-thread-id") ?? crypto.randomUUID();
+function readThreadSession(): ThreadSession | null {
+  try {
+    const raw = localStorage.getItem(threadStorageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ThreadSession>;
+    if (typeof parsed.id === "string" && typeof parsed.token === "string") {
+      return { id: parsed.id, token: parsed.token };
+    }
+  } catch {
+    // Ignore corrupt storage and start a new thread.
+  }
+  return null;
+}
 
-  localStorage.setItem("rag-thread-id", threadId);
+export function ChatPage() {
+  const apiBaseUrl = (
+    import.meta.env.VITE_API_BASE_URL || "/api"
+  ).replace(/\/$/, "");
+  const apiEndpoint = `${apiBaseUrl}/query`;
+
+  const [thread, setThread] = useState<ThreadSession | null>(readThreadSession);
+  const threadRef = useRef<ThreadSession | null>(thread);
+  const threadRequestRef = useRef<Promise<ThreadSession> | null>(null);
+  const hasSentRef = useRef(false);
+  const historyGenerationRef = useRef(0);
+
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showClearConfirmation, setShowClearConfirmation] = useState(false);
@@ -57,8 +82,10 @@ export function ChatPage() {
   });
 
   useEffect(() => {
+    // Persist only once a response settles, not on every streamed token.
+    if (isLoading) return;
     localStorage.setItem(chatStorageKey, JSON.stringify(messages));
-  }, [messages]);
+  }, [messages, isLoading]);
 
   useEffect(() => {
     const container = chatScrollRef.current;
@@ -67,40 +94,89 @@ export function ChatPage() {
     container.scrollTop = container.scrollHeight;
   }, [messages]);
 
-  const clearChat = async () => {
-    const deleteEndpoint = `${apiBaseUrl.replace(/\/$/, "")}/delete`;
-    try {
-      const response = await fetch(deleteEndpoint, {
+  const ensureThread = useCallback(async (): Promise<ThreadSession> => {
+    if (threadRef.current) return threadRef.current;
+    if (threadRequestRef.current) return threadRequestRef.current;
+
+    const pending = (async () => {
+      const response = await fetch(`${apiBaseUrl}/query/thread`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ thread_id: threadId }),
       });
-      if (!response.ok) {
-        throw new Error(
-          (await response.text()) || `Request failed (${response.status})`,
-        );
+      if (!response.ok) throw new Error(await readApiError(response));
+      const data = (await response.json()) as {
+        thread_id: string;
+        token: string;
+      };
+      const session: ThreadSession = { id: data.thread_id, token: data.token };
+      localStorage.setItem(threadStorageKey, JSON.stringify(session));
+      threadRef.current = session;
+      setThread(session);
+      return session;
+    })().finally(() => {
+      threadRequestRef.current = null;
+    });
+
+    threadRequestRef.current = pending;
+    return pending;
+  }, [apiBaseUrl]);
+
+  const resetThread = useCallback(() => {
+    // Drop an expired/invalid thread token so the next request starts a new one.
+    threadRef.current = null;
+    threadRequestRef.current = null;
+    localStorage.removeItem(threadStorageKey);
+    setThread(null);
+  }, []);
+
+  const clearChat = async () => {
+    const session = threadRef.current;
+    if (session) {
+      try {
+        const response = await fetch(`${apiBaseUrl}/delete`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Thread-Token": session.token,
+          },
+          body: JSON.stringify({ thread_id: session.id }),
+        });
+        if (response.status === 403) {
+          resetThread();
+        } else if (!response.ok) {
+          throw new Error(await readApiError(response));
+        }
+      } catch (error) {
+        console.error("Failed to clear server memory:", error);
+        return;
       }
-    } catch (error) {
-      console.error("Failed to clear server memory:", error);
-      return;
     }
+    historyGenerationRef.current += 1;
     localStorage.removeItem(chatStorageKey);
     setMessages(initialMessages);
     setShowClearConfirmation(false);
   };
+
   const canSend = useMemo(
     () => query.trim().length > 0 && !isLoading,
     [query, isLoading],
   );
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
-  const apiEndpoint = `${apiBaseUrl.replace(/\/$/, "")}/query`;
 
   useEffect(() => {
+    const current = thread;
+    if (!current) return;
+    let active = true;
+
+    const generation = historyGenerationRef.current;
     const loadHistory = async () => {
       try {
         const response = await fetch(
-          `${apiBaseUrl.replace(/\/$/, "")}/query/history/${threadId}`,
+          `${apiBaseUrl}/query/history/${current.id}`,
+          { headers: { "X-Thread-Token": current.token } },
         );
+        if (response.status === 403) {
+          if (active) resetThread();
+          return;
+        }
         if (!response.ok) return;
 
         const data: unknown = await response.json();
@@ -110,18 +186,25 @@ export function ChatPage() {
             : null;
         if (!Array.isArray(rawMessages)) return;
 
-        const serverMessages = rawMessages.filter(
-          (message): message is Message =>
-            Boolean(
-              message &&
-              typeof message === "object" &&
-              ((message as Message).role === "user" ||
-                (message as Message).role === "assistant") &&
-              typeof (message as Message).content === "string",
-            ),
-        ).filter((message) => message.content.trim().length > 0);
+        const serverMessages = rawMessages
+          .filter(
+            (message): message is Message =>
+              Boolean(
+                message &&
+                typeof message === "object" &&
+                ((message as Message).role === "user" ||
+                  (message as Message).role === "assistant") &&
+                typeof (message as Message).content === "string",
+              ),
+          )
+          .filter((message) => message.content.trim().length > 0);
 
-        if (serverMessages.length > 0) {
+        if (
+          serverMessages.length > 0 &&
+          active &&
+          !hasSentRef.current &&
+          generation === historyGenerationRef.current
+        ) {
           setMessages(ensureBaseGreeting(serverMessages));
         }
       } catch {
@@ -130,12 +213,17 @@ export function ChatPage() {
     };
 
     void loadHistory();
-  }, [apiBaseUrl, threadId]);
+    return () => {
+      active = false;
+    };
+  }, [apiBaseUrl, thread, resetThread]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed || isLoading) return;
+    hasSentRef.current = true;
+    historyGenerationRef.current += 1;
     setIsLoading(true);
     setMessages((prev) => [
       ...prev,
@@ -143,17 +231,52 @@ export function ChatPage() {
       { role: "assistant", content: "Thinking..." },
     ]);
     setQuery("");
-    try {
-      const response = await fetch(apiEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed, thread_id: threadId }),
+
+    const appendAnswer = (text: string) => {
+      if (!text) return;
+      setMessages((prev) => {
+        const next = [...prev];
+        const lastIndex = next.length - 1;
+        const current = next[lastIndex].content;
+        next[lastIndex] = {
+          ...next[lastIndex],
+          content: current === "Thinking..." ? text : current + text,
+        };
+        return next;
       });
+    };
+
+    const replaceAnswer = (text: string) => {
+      setMessages((prev) => {
+        const next = [...prev];
+        const lastIndex = next.length - 1;
+        next[lastIndex] = { ...next[lastIndex], content: text };
+        return next;
+      });
+    };
+
+    try {
+      const send = (session: ThreadSession) =>
+        fetch(apiEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Thread-Token": session.token,
+          },
+          body: JSON.stringify({ query: trimmed, thread_id: session.id }),
+        });
+
+      let session = await ensureThread();
+      let response = await send(session);
+      if (response.status === 403) {
+        // Token expired or invalid: rotate to a fresh thread and retry once.
+        resetThread();
+        session = await ensureThread();
+        response = await send(session);
+      }
 
       if (!response.ok) {
-        throw new Error(
-          (await response.text()) || `Request failed (${response.status})`,
-        );
+        throw new Error(await readApiError(response));
       }
 
       if (!response.body) {
@@ -162,70 +285,47 @@ export function ChatPage() {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
+      const errorMarker = "__RAG_STREAM_ERROR__:";
+      const doneMarker = "__RAG_STREAM_DONE__";
+      // Hold back enough characters that a marker split across chunks is
+      // never emitted as answer text.
+      const holdback = Math.max(errorMarker.length, doneMarker.length) - 1;
+      let pending = "";
       let streamCompleted = false;
       let streamFailed = false;
-      let hasReceivedContent = false;
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
 
-        let chunk = decoder.decode(value, { stream: true });
-        if (!chunk) continue;
+        pending += decoder.decode(value, { stream: true });
 
-        const errorMarker = "__RAG_STREAM_ERROR__:";
-        const doneMarker = "__RAG_STREAM_DONE__";
-        const errorIndex = chunk.indexOf(errorMarker);
-        const doneIndex = chunk.indexOf(doneMarker);
-
-        if (errorIndex !== -1) {
+        if (pending.includes(errorMarker)) {
           streamFailed = true;
-          chunk = "The model is currently busy. Please try again in a moment.";
+          replaceAnswer(
+            "The model is currently busy. Please try again in a moment.",
+          );
           await reader.cancel();
-        } else if (doneIndex !== -1) {
+          break;
+        }
+
+        const doneIndex = pending.indexOf(doneMarker);
+        if (doneIndex !== -1) {
+          appendAnswer(pending.slice(0, doneIndex));
           streamCompleted = true;
-          chunk = chunk.slice(0, doneIndex);
+          break;
         }
 
-        if (chunk) {
-          setMessages((prev) => {
-            const next = [...prev];
-            const lastIndex = next.length - 1;
-            next[lastIndex] = {
-              ...next[lastIndex],
-              content: streamFailed
-                ? chunk
-                : hasReceivedContent &&
-                    next[lastIndex].content !== "Thinking..."
-                  ? next[lastIndex].content + chunk
-                  : chunk,
-            };
-            return next;
-          });
-          if (!streamFailed) hasReceivedContent = true;
+        if (pending.length > holdback) {
+          const safe = pending.slice(0, pending.length - holdback);
+          pending = pending.slice(-holdback);
+          appendAnswer(safe);
         }
-
-        if (streamFailed || streamCompleted) break;
       }
 
-      const finalChunk =
-        streamCompleted || streamFailed ? "" : decoder.decode();
-      if (finalChunk) {
-        setMessages((prev) => {
-          const next = [...prev];
-          const lastIndex = next.length - 1;
-          next[lastIndex] = {
-            ...next[lastIndex],
-            content:
-              hasReceivedContent && next[lastIndex].content !== "Thinking..."
-                ? next[lastIndex].content + finalChunk
-                : finalChunk,
-          };
-          return next;
-        });
-      }
-
-      if (!streamCompleted && !streamFailed) {
+      if (!streamFailed && !streamCompleted) {
+        pending += decoder.decode();
+        appendAnswer(pending);
         throw new Error(
           "The response stream ended unexpectedly. Please try again.",
         );
@@ -233,15 +333,7 @@ export function ChatPage() {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Network error, try again.";
-      setMessages((prev) => {
-        const next = [...prev];
-        const lastIndex = next.length - 1;
-        next[lastIndex] = {
-          ...next[lastIndex],
-          content: message,
-        };
-        return next;
-      });
+      replaceAnswer(message);
     } finally {
       setIsLoading(false);
     }

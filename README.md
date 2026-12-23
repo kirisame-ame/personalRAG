@@ -59,15 +59,19 @@ docker build -f frontend/Dockerfile \
 	-t personalrag-frontend ./frontend
 ```
 
-## Docker prod
+## Deployment
 
-Set `POSTGRES_PASSWORD` to a strong value before starting either production Compose file. An unset value prevents a new production PostgreSQL database from initializing. The development override uses its own local password. Keep the admin credentials and session secret in the runtime environment as well.
+Production is deployed on Coolify. The `backend/` and `frontend/` services are built
+separately from their Dockerfiles (`backend/Dockerfile`, `frontend/Dockerfile`) and
+routed by Coolify's own proxy, so the compose files are only used for local
+development.
 
-Local PDFs in `backend/data` are excluded from images. Upload documents through the admin interface after a fresh deployment; Docker stores uploaded files in the `backend-data` volume.
+Configure the runtime environment in Coolify: model and embedding API keys, the
+Postgres and Redis connection, the frontend origin for CORS, and the admin
+credentials and session secret.
 
-```sh
-docker compose -f compose.yml up -d --build
-```
+Local PDFs in `backend/data` are excluded from images. Upload documents through the
+admin interface after a fresh deployment; Docker stores uploaded files in a volume.
 
 ## Frontend API configuration
 

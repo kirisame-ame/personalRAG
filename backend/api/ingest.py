@@ -21,9 +21,11 @@ class IngestResponse(BaseModel):
     files_received: int
     files_indexed: int
     files_skipped: int
+    files_failed: int = 0
     chunks_added: int
     added_hashes: list[str]
     skipped_hashes: list[str]
+    failed_files: list[str] = []
 
 
 class DeleteResponse(BaseModel):
@@ -64,8 +66,6 @@ async def ingest(
         if not name.lower().endswith(".pdf"):
             continue
 
-        pdf_files_received += 1
-
         target = data_path / name
         if target.exists():
             base = target.stem
@@ -79,6 +79,7 @@ async def ingest(
         if not content:
             continue
 
+        pdf_files_received += 1
         file_hash = hash_bytes(content)
         if file_hash_exists(file_hash):
             skipped_hashes.append(file_hash)
@@ -91,16 +92,43 @@ async def ingest(
     if not saved_paths and not skipped_hashes:
         raise HTTPException(status_code=400, detail="No valid PDF files uploaded")
 
-    result = add_pdf_documents(saved_paths, hashes=hash_map)
-    added_hashes = result["added_hashes"]
-    skipped_hashes = skipped_hashes + result["skipped_hashes"]
+    added_hashes: list[str] = []
+    chunks_added = 0
+    failed_files: list[str] = []
+    for path in saved_paths:
+        try:
+            result = add_pdf_documents([path], hashes={path: hash_map[path]})
+        except Exception:
+            # Only this file is discarded; earlier files stay indexed on disk.
+            failed_files.append(path.name)
+            path.unlink(missing_ok=True)
+            continue
+        added_hashes.extend(result["added_hashes"])
+        skipped_hashes.extend(result["skipped_hashes"])
+        chunks_added += int(result["chunks_added"])
+        if not result["added_hashes"] and not result["skipped_hashes"]:
+            # The PDF had no loadable pages, so nothing was indexed.
+            failed_files.append(path.name)
+            path.unlink(missing_ok=True)
+        elif not result["added_hashes"]:
+            # Duplicate content is already indexed; drop the redundant file.
+            path.unlink(missing_ok=True)
+
+    if not added_hashes and not skipped_hashes and failed_files:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to index: {', '.join(failed_files)}",
+        )
+
     return IngestResponse(
         files_received=pdf_files_received,
         files_indexed=len(added_hashes),
         files_skipped=len(skipped_hashes),
-        chunks_added=int(result["chunks_added"]),
+        files_failed=len(failed_files),
+        chunks_added=chunks_added,
         added_hashes=added_hashes,
         skipped_hashes=skipped_hashes,
+        failed_files=failed_files,
     )
 
 

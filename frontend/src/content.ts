@@ -80,11 +80,33 @@ export function resolveApiUrl(path: string) {
   return `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+const FALLBACK_ERROR = "The request could not be completed.";
+
 export async function readApiError(response: Response) {
+  let raw = "";
   try {
-    const payload = (await response.json()) as { detail?: string };
-    return payload.detail || "The request could not be completed.";
+    raw = await response.text();
   } catch {
-    return (await response.text()) || "The request could not be completed.";
+    return FALLBACK_ERROR;
+  }
+  if (!raw) return FALLBACK_ERROR;
+
+  try {
+    const payload = JSON.parse(raw) as { detail?: unknown };
+    const detail = payload?.detail;
+    if (typeof detail === "string" && detail) return detail;
+    if (Array.isArray(detail)) {
+      const messages = detail
+        .map((item) =>
+          item && typeof item === "object" && "msg" in item
+            ? String((item as { msg?: unknown }).msg ?? "")
+            : "",
+        )
+        .filter(Boolean);
+      if (messages.length) return messages.join("; ");
+    }
+    return FALLBACK_ERROR;
+  } catch {
+    return raw;
   }
 }

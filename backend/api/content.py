@@ -5,7 +5,16 @@ from typing import Annotated, Literal
 from urllib.parse import urlparse
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel
 
 from api.admin import require_admin
@@ -40,7 +49,7 @@ class ContentListResponse(BaseModel):
 
 
 def _entry_response(kind: ContentKind, entry: dict) -> ContentEntry:
-    version = int(entry["updated_at"].timestamp())
+    version = int(entry["updated_at"].timestamp() * 1_000_000)
     return ContentEntry(
         id=entry["id"],
         url=entry["url"],
@@ -101,35 +110,32 @@ async def _read_thumbnail(
     return data, thumbnail.content_type
 
 
-def _kind(kind: str) -> ContentKind:
-    if kind not in {"research", "writings"}:
-        raise HTTPException(status_code=404, detail="Content type not found")
-    return kind
-
-
 @router.get("/{kind}", response_model=ContentListResponse)
 def get_entries(kind: Literal["research", "writings"]) -> ContentListResponse:
-    resolved = _kind(kind)
     return ContentListResponse(
-        items=[_entry_response(resolved, entry) for entry in list_entries(resolved)]
+        items=[_entry_response(kind, entry) for entry in list_entries(kind)]
     )
 
 
 @router.get("/{kind}/{entry_id}/thumbnail")
-def thumbnail(kind: Literal["research", "writings"], entry_id: UUID) -> Response:
-    resolved = _kind(kind)
-    image = get_thumbnail(resolved, entry_id)
+def thumbnail(
+    kind: Literal["research", "writings"], entry_id: UUID, request: Request
+) -> Response:
+    image = get_thumbnail(kind, entry_id)
     if image is None:
         raise HTTPException(status_code=404, detail="Entry not found")
     data = bytes(image["thumbnail"])
     etag = hashlib.sha256(data).hexdigest()
+    headers = {
+        "Cache-Control": "public, max-age=86400, must-revalidate",
+        "ETag": f'"{etag}"',
+    }
+    if request.headers.get("if-none-match") == headers["ETag"]:
+        return Response(status_code=304, headers=headers)
     return Response(
         content=data,
         media_type=image["thumbnail_mime"],
-        headers={
-            "Cache-Control": "public, max-age=86400, must-revalidate",
-            "ETag": f'"{etag}"',
-        },
+        headers=headers,
     )
 
 
@@ -143,11 +149,10 @@ async def add_entry(
     thumbnail: Annotated[UploadFile, File()],
     _: None = Depends(require_admin),
 ) -> ContentEntry:
-    resolved = _kind(kind)
     url, title, description = _validate_text(url, title, description)
     image, mime = await _read_thumbnail(thumbnail, required=True)
     entry = create_entry(
-        resolved,
+        kind,
         url=url,
         title=title,
         description=description,
@@ -155,7 +160,7 @@ async def add_entry(
         thumbnail=image or b"",
         thumbnail_mime=mime or "",
     )
-    return _entry_response(resolved, entry)
+    return _entry_response(kind, entry)
 
 
 @router.put("/{kind}/{entry_id}", response_model=ContentEntry)
@@ -169,11 +174,10 @@ async def edit_entry(
     thumbnail: Annotated[UploadFile | None, File()] = None,
     _: None = Depends(require_admin),
 ) -> ContentEntry:
-    resolved = _kind(kind)
     url, title, description = _validate_text(url, title, description)
     image, mime = await _read_thumbnail(thumbnail, required=False)
     entry = update_entry(
-        resolved,
+        kind,
         entry_id,
         url=url,
         title=title,
@@ -184,7 +188,7 @@ async def edit_entry(
     )
     if entry is None:
         raise HTTPException(status_code=404, detail="Entry not found")
-    return _entry_response(resolved, entry)
+    return _entry_response(kind, entry)
 
 
 @router.delete("/{kind}/{entry_id}", status_code=204)
@@ -193,6 +197,6 @@ def remove_entry(
     entry_id: UUID,
     _: None = Depends(require_admin),
 ) -> Response:
-    if not delete_entry(_kind(kind), entry_id):
+    if not delete_entry(kind, entry_id):
         raise HTTPException(status_code=404, detail="Entry not found")
     return Response(status_code=204)

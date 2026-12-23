@@ -1,8 +1,9 @@
+import logging
 import os
-from typing import Union
+from typing import Annotated, Union
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from limits.errors import StorageError
@@ -10,12 +11,13 @@ from pydantic import BaseModel
 from slowapi.errors import RateLimitExceeded
 from slowapi.extension import _rate_limit_exceeded_handler
 
+from api.admin import has_valid_admin_session, router as admin_router
 from api.ingest import router as ingest_router
-from api.admin import router as admin_router
 from api.content import router as content_router
 from api.deps import close_checkpointer, delete_all_messages, get_checkpointer
 from api.query import router as query_router
-from api.ratelimit import limiter
+from api.ratelimit import DELETE_RATE_LIMIT, limiter
+from api.thread_tokens import verify_thread_token
 from controllers.vector_store import ensure_indexed
 from controllers.content import initialize_content_tables
 
@@ -34,7 +36,7 @@ async def warm_vector_store(app: FastAPI):
 def _get_cors_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "").strip()
     if not raw:
-        return ["http://localhost:5173", "http://127.0.0.1:5173"]
+        return ["http://localhost:5300", "http://127.0.0.1:5300"]
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
@@ -52,6 +54,11 @@ async def rate_limit_storage_error(request: Request, exc: StorageError):
 
 app.add_exception_handler(StorageError, rate_limit_storage_error)
 cors_origins = _get_cors_origins()
+if "*" in cors_origins:
+    logging.warning(
+        "CORS_ORIGINS contains '*': credentialed requests (admin cookies) will not "
+        "work. List explicit origins instead."
+    )
 allow_credentials = "*" not in cors_origins
 app.add_middleware(
     CORSMiddleware,
@@ -71,8 +78,18 @@ class DeleteRequest(BaseModel):
 
 
 @app.post("/delete")
-def delete_thread(payload: DeleteRequest):
+@limiter.limit(DELETE_RATE_LIMIT)
+def delete_thread(
+    payload: DeleteRequest,
+    request: Request,
+    thread_token: Annotated[str | None, Header(alias="X-Thread-Token")] = None,
+):
+    if not verify_thread_token(payload.thread_id, thread_token) and not (
+        has_valid_admin_session(request)
+    ):
+        raise HTTPException(status_code=403, detail="Invalid or expired thread token")
     delete_all_messages(payload.thread_id)
+    return {"deleted": True}
 
 
 @app.get("/")

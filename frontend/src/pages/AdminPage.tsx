@@ -35,12 +35,16 @@ export function AdminPage() {
   const [saving, setSaving] = useState(false);
 
   const loadFiles = useCallback(async () => {
-    const response = await fetch(`${apiBaseUrl}/ingest/files`, {
-      credentials: "include",
-    });
-    if (!response.ok) return;
-    const data = (await response.json()) as { items: Source[] };
-    setFiles(data.items);
+    try {
+      const response = await fetch(`${apiBaseUrl}/ingest/files`, {
+        credentials: "include",
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as { items?: Source[] };
+      setFiles(data.items ?? []);
+    } catch {
+      // Keep the current list if the API is unavailable.
+    }
   }, [apiBaseUrl]);
 
   const loadEntries = useCallback(
@@ -100,11 +104,26 @@ export function AdminPage() {
       credentials: "include",
       body: formData,
     });
-    setMessage(response.ok ? "Documents indexed." : await response.text());
-    if (response.ok) {
-      setSelectedFiles(null);
-      void loadFiles();
+    if (!response.ok) {
+      setMessage(await readApiError(response));
+      return;
     }
+    const data = (await response.json().catch(() => null)) as {
+      files_indexed?: number;
+      files_skipped?: number;
+      files_failed?: number;
+      failed_files?: string[];
+    } | null;
+    const parts = [`${data?.files_indexed ?? 0} indexed`];
+    if (data?.files_skipped) parts.push(`${data.files_skipped} skipped`);
+    if (data?.files_failed) {
+      parts.push(
+        `${data.files_failed} failed: ${(data.failed_files ?? []).join(", ")}`,
+      );
+    }
+    setMessage(`Documents: ${parts.join(", ")}.`);
+    setSelectedFiles(null);
+    void loadFiles();
   };
 
   const removeDocument = async (sourceFile: string) => {
@@ -112,7 +131,11 @@ export function AdminPage() {
       `${apiBaseUrl}/ingest/source/${encodeURIComponent(sourceFile)}?remove_file=true`,
       { method: "DELETE", credentials: "include" },
     );
-    setMessage(response.ok ? `${sourceFile} removed.` : await response.text());
+    setMessage(
+      response.ok
+        ? `${sourceFile} removed.`
+        : await readApiError(response),
+    );
     setFileToRemove(null);
     if (response.ok) void loadFiles();
   };
