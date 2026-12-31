@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Modal } from "../components/Modal";
@@ -8,18 +15,25 @@ type Message = { role: "user" | "assistant"; content: string };
 type ThreadSession = { id: string; token: string };
 
 const initialMessages: Message[] = [
-  { role: "assistant", content: "Ask a question about me!" },
+  {
+    role: "assistant",
+    content:
+      "Ask about William Andrian’s published research, including graph theory and Premier League passing networks, or explore his technical writings.",
+  },
 ];
 const chatStorageKey = "personal-rag-chat-messages";
 const threadStorageKey = "personal-rag-thread";
 
 function ensureBaseGreeting(messages: Message[]): Message[] {
   const greeting = initialMessages[0];
-  const hasGreetingFirst =
-    messages[0]?.role === greeting.role &&
-    messages[0]?.content === greeting.content;
-
-  return hasGreetingFirst ? messages : [greeting, ...messages];
+  const first = messages[0];
+  if (first?.role === "assistant") {
+    if (first.content === greeting.content) return messages;
+    if (first.content === "Ask a question about me!") {
+      return [greeting, ...messages.slice(1)];
+    }
+  }
+  return [greeting, ...messages];
 }
 
 function readThreadSession(): ThreadSession | null {
@@ -36,10 +50,23 @@ function readThreadSession(): ThreadSession | null {
   return null;
 }
 
-export function ChatPage() {
-  const apiBaseUrl = (
-    import.meta.env.VITE_API_BASE_URL || "/api"
-  ).replace(/\/$/, "");
+type ChatPageProps = {
+  visible: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
+  queryRef: RefObject<HTMLTextAreaElement | null>;
+};
+
+export function ChatPage({
+  visible,
+  query,
+  onQueryChange,
+  queryRef,
+}: ChatPageProps) {
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
+    /\/$/,
+    "",
+  );
   const apiEndpoint = `${apiBaseUrl}/query`;
 
   const [thread, setThread] = useState<ThreadSession | null>(readThreadSession);
@@ -48,15 +75,13 @@ export function ChatPage() {
   const hasSentRef = useRef(false);
   const historyGenerationRef = useRef(0);
 
-  const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showClearConfirmation, setShowClearConfirmation] = useState(false);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>(() => {
-    const saved = localStorage.getItem(chatStorageKey);
-    if (!saved) return initialMessages;
-
     try {
+      const saved = localStorage.getItem(chatStorageKey);
+      if (!saved) return initialMessages;
       const parsed: unknown = JSON.parse(saved);
       if (!Array.isArray(parsed)) return initialMessages;
 
@@ -89,10 +114,10 @@ export function ChatPage() {
 
   useEffect(() => {
     const container = chatScrollRef.current;
-    if (!container) return;
+    if (!visible || !container) return;
 
     container.scrollTop = container.scrollHeight;
-  }, [messages]);
+  }, [messages, visible]);
 
   const ensureThread = useCallback(async (): Promise<ThreadSession> => {
     if (threadRef.current) return threadRef.current;
@@ -187,15 +212,14 @@ export function ChatPage() {
         if (!Array.isArray(rawMessages)) return;
 
         const serverMessages = rawMessages
-          .filter(
-            (message): message is Message =>
-              Boolean(
-                message &&
-                typeof message === "object" &&
-                ((message as Message).role === "user" ||
-                  (message as Message).role === "assistant") &&
-                typeof (message as Message).content === "string",
-              ),
+          .filter((message): message is Message =>
+            Boolean(
+              message &&
+              typeof message === "object" &&
+              ((message as Message).role === "user" ||
+                (message as Message).role === "assistant") &&
+              typeof (message as Message).content === "string",
+            ),
           )
           .filter((message) => message.content.trim().length > 0);
 
@@ -230,7 +254,7 @@ export function ChatPage() {
       { role: "user", content: trimmed },
       { role: "assistant", content: "Thinking..." },
     ]);
-    setQuery("");
+    onQueryChange("");
 
     const appendAnswer = (text: string) => {
       if (!text) return;
@@ -342,122 +366,147 @@ export function ChatPage() {
   const handleQueryKeyDown = (
     event: React.KeyboardEvent<HTMLTextAreaElement>,
   ) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
       event.preventDefault();
       if (canSend) event.currentTarget.form?.requestSubmit();
     }
   };
 
+  const exchanges = Math.floor((messages.length - 1) / 2) - Number(isLoading);
+
   return (
-    <section
-      className="relative my-3 flex min-h-0 flex-1 flex-col border border-[#aaa79e] bg-[rgba(246,244,239,.7)]"
-      aria-label="Chat archive"
-    >
-      <div className="flex h-9 items-center justify-between border-b border-[#c3c0b7] px-4 font-mono text-[10px] tracking-[.08em] text-[#77756f]">
-        <span>LIVE QUERY</span>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowClearConfirmation(true)}
-            disabled={isLoading}
-            className="cursor-pointer border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] text-[#ed542c] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            CLEAR CHAT
-          </button>
-          <span>{Math.floor((messages.length - 1) / 2)} EXCHANGES</span>
-        </div>
-      </div>
-      <Modal
-        open={showClearConfirmation}
-        title="CLEAR CHAT?"
-        confirmLabel="CLEAR CHAT"
-        onConfirm={clearChat}
-        onCancel={() => setShowClearConfirmation(false)}
-      >
-        <p className="m-0">
-          This will remove your saved conversation from all browsers.
-        </p>
-      </Modal>
-      <div
-        ref={chatScrollRef}
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 sm:px-8"
-      >
-        {messages.map((message, index) => (
-          <div
-            key={`${message.role}-${index}`}
-            className="mb-6 flex min-w-0 flex-col gap-1 border-t border-[#c3c0b7] pt-3 sm:flex-row sm:gap-[18px]"
-          >
-            <span
-              className={`shrink-0 font-mono text-[14px] ${message.role === "assistant" ? "text-[#ed542c]" : "text-[#1c59fd]"} sm:basis-[74px] sm:pt-1 sm:text-[12px]`}
-            >
-              {message.role === "assistant" ? "AI" : "YOU"}
-            </span>
-            <div
-              className={`max-w-full min-w-0 text-[15px] leading-[1.6] break-words ${message.role === "user" ? "font-mono text-[13px]" : ""}`}
-            >
-              {message.role === "assistant" &&
-              message.content === "Thinking..." ? (
-                <span className="inline-flex items-baseline" role="status">
-                  Thinking
-                  <span className="ml-1 inline-flex" aria-hidden="true">
-                    {[0, 1, 2].map((index) => (
-                      <span
-                        key={index}
-                        className="thinking-dot"
-                        style={{ animationDelay: `${index * 160}ms` }}
-                      >
-                        .
-                      </span>
-                    ))}
-                  </span>
-                </span>
-              ) : message.role === "assistant" ? (
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={{
-                    a: (props) => (
-                      <a
-                        {...props}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="cursor-pointer text-[#ed542c] underline decoration-1 underline-offset-2 transition-opacity hover:opacity-70"
-                      />
-                    ),
-                  }}
-                >
-                  {message.content}
-                </ReactMarkdown>
-              ) : (
-                <p className="m-0">{message.content}</p>
-              )}
-            </div>
+    <div className="chat-view" hidden={!visible}>
+      <section className="folio-sheet" aria-label="Chat archive">
+        <div className="folio-bar">
+          <div className="folio-name">
+            <span className="gold-diamond" aria-hidden="true" />
+            <span>Folio 001</span>
+            <span className="folio-description">// Live archive query</span>
           </div>
-        ))}
-      </div>
-      <form
-        onSubmit={handleSubmit}
-        className="flex min-h-[68px] shrink-0 border-t border-[#aaa79e]"
-      >
-        <label className="sr-only" htmlFor="query">
-          Enter your query
-        </label>
-        <textarea
-          id="query"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={handleQueryKeyDown}
-          placeholder="Type a question about the archive..."
-          rows={1}
-          className="min-w-0 flex-1 resize-none border-0 bg-transparent px-4 py-5 font-mono text-[13px] text-[#151515] outline-none placeholder:text-[#929087]"
-        />
-        <button
-          type="submit"
-          disabled={!canSend}
-          className="cursor-pointer border-0 border-l border-[#aaa79e] bg-[#151515] px-5 font-mono text-[11px] text-[#eeece6] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35 sm:px-8"
+          <div className="folio-controls">
+            <span>
+              {exchanges} {exchanges === 1 ? "exchange" : "exchanges"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowClearConfirmation(true)}
+              disabled={isLoading}
+              aria-label="Clear chat"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+        <Modal
+          open={showClearConfirmation}
+          title="CLEAR CHAT?"
+          confirmLabel="CLEAR CHAT"
+          onConfirm={clearChat}
+          onCancel={() => setShowClearConfirmation(false)}
         >
-          {isLoading ? "WORKING" : "SEND ↗"}
-        </button>
-      </form>
-    </section>
+          <p>
+            This will delete your saved conversation and clear the archive’s
+            memory of it.
+          </p>
+        </Modal>
+        <div
+          ref={chatScrollRef}
+          className="chat-stream"
+          aria-label="Conversation"
+        >
+          {messages.map((message, index) => (
+            <div key={`${message.role}-${index}`} className="ledger-entry">
+              <span className="ledger-role" data-role={message.role}>
+                {message.role === "assistant" ? "Archive" : "Inquiry"}
+              </span>
+              <div className="ledger-content">
+                {message.role === "assistant" &&
+                message.content === "Thinking..." ? (
+                  <span className="inline-flex items-baseline" role="status">
+                    Thinking
+                    <span className="ml-1 inline-flex" aria-hidden="true">
+                      {[0, 1, 2].map((dot) => (
+                        <span
+                          key={dot}
+                          className="thinking-dot"
+                          style={{ animationDelay: `${dot * 160}ms` }}
+                        >
+                          .
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                ) : message.role === "assistant" ? (
+                  <div className="answer-markdown">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        a: (props) => (
+                          <a
+                            {...props}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          />
+                        ),
+                        table: (props) => (
+                          <div className="answer-table">
+                            <table {...props} />
+                          </div>
+                        ),
+                      }}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap">{message.content}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="celestial-rule" aria-hidden="true">
+          <span className="gold-diamond" />
+        </div>
+        <form className="query-form" onSubmit={handleSubmit}>
+          <label className="query-field">
+            <span className="sr-only">Enter your query</span>
+            <span className="query-prompt" aria-hidden="true">
+              &gt;_
+            </span>
+            <textarea
+              ref={queryRef}
+              id="query"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              onKeyDown={handleQueryKeyDown}
+              placeholder="Ask the archive…"
+              rows={1}
+            />
+          </label>
+          <button
+            type="submit"
+            className="archive-frame transmit-button"
+            disabled={!canSend}
+          >
+            {isLoading ? (
+              "Working"
+            ) : (
+              <>
+                Transmit <span className="diagonal-arrow" aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </form>
+      </section>
+      <div className="chat-colophon">
+        <span>Personal RAG · Indexed papers &amp; writings</span>
+        <span>Press Enter to transmit</span>
+      </div>
+    </div>
   );
 }

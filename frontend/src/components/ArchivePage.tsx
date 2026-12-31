@@ -4,15 +4,68 @@ import {
   getContentEntries,
   resolveApiUrl,
   type ContentEntry,
-  type ContentKind,
 } from "../content";
 
-type ArchivePageProps = {
-  kind: ContentKind;
-  title: React.ReactNode;
-};
+type ArchivePageProps =
+  | { kind: "research"; onInquire: (title: string) => void }
+  | { kind: "writings" };
 
-export function ArchivePage({ kind, title }: ArchivePageProps) {
+const publicationDate = new Intl.DateTimeFormat("en", {
+  year: "numeric",
+  month: "short",
+  day: "2-digit",
+  timeZone: "UTC",
+});
+
+function EntryDate({ date }: { date: string }) {
+  return (
+    <time dateTime={date}>
+      {publicationDate.format(new Date(`${date}T00:00:00Z`))}
+    </time>
+  );
+}
+
+function ResearchEntry({
+  item,
+  onInquire,
+}: {
+  item: ContentEntry;
+  onInquire: (title: string) => void;
+}) {
+  return (
+    <article className="archive-frame research-card">
+      <div className="research-figure" aria-hidden="true">
+        {item.thumbnail_url && (
+          <img
+            src={resolveApiUrl(item.thumbnail_url)}
+            alt=""
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
+      </div>
+      <div className="research-detail">
+        <EntryDate date={item.publication_date} />
+        <h2>
+          <a href={item.url} target="_blank" rel="noopener noreferrer">
+            {item.title} <span className="diagonal-arrow" aria-hidden="true" />
+          </a>
+        </h2>
+        <p>{item.description}</p>
+        <div className="research-actions">
+          <button type="button" onClick={() => onInquire(item.title)}>
+            Inquire <span className="diagonal-arrow" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ArchivePage(props: ArchivePageProps) {
+  const { kind } = props;
   const [items, setItems] = useState<ContentEntry[]>(
     () => getCachedContentEntries(kind) ?? [],
   );
@@ -21,6 +74,7 @@ export function ArchivePage({ kind, title }: ArchivePageProps) {
   );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [year, setYear] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -41,98 +95,115 @@ export function ArchivePage({ kind, title }: ArchivePageProps) {
     };
   }, [kind]);
 
+  const research = kind === "research";
+  const years = [
+    ...new Set(items.map((item) => item.publication_date.slice(0, 4))),
+  ]
+    .sort()
+    .reverse();
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visibleItems = normalizedQuery
-    ? items.filter(
-        (item) =>
-          item.title.toLocaleLowerCase().includes(normalizedQuery) ||
-          item.description.toLocaleLowerCase().includes(normalizedQuery),
-      )
-    : items;
+  const visibleItems = items.filter(
+    (item) =>
+      (!year || item.publication_date.startsWith(year)) &&
+      (!normalizedQuery ||
+        item.title.toLocaleLowerCase().includes(normalizedQuery) ||
+        item.description.toLocaleLowerCase().includes(normalizedQuery)),
+  );
 
   return (
-    <section className="py-5">
-      <h1 className="max-w-3xl text-5xl leading-none font-medium tracking-[-.06em] sm:text-7xl">
-        {title}
-      </h1>
+    <section className="archive-index">
+      <div className={`index-header ${research ? "index-header-ruled" : ""}`}>
+        <div>
+          <p className="folio-label">
+            {research
+              ? "Folio 002 // Published research"
+              : "Folio 003 // Writings"}
+          </p>
+          <h1>{research ? "Research" : "Writings"}</h1>
+        </div>
+        {research && years.length > 1 && (
+          <div
+            className="year-filters"
+            role="group"
+            aria-label="Filter by publication year"
+          >
+            {["", ...years].map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={year === option}
+                onClick={() => setYear(option)}
+              >
+                {option || "All years"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {loading && (
-        <p className="mt-14 font-mono text-xs text-[#68665f]">
-          LOADING ARCHIVE…
+        <p className="archive-status" role="status">
+          Loading archive…
         </p>
       )}
-      {error && <p className="mt-14 text-sm text-[#ed542c]">{error}</p>}
+      {error && (
+        <p className="archive-status archive-error" role="alert">
+          {error}
+        </p>
+      )}
       {!loading && !error && !items.length && (
-        <p className="mt-14 max-w-md text-[15px] leading-[1.65] text-[#68665f]">
-          No {kind} have been published here yet.
+        <p className="archive-status">
+          {research
+            ? "No research has been published here yet."
+            : "No writings have been published here yet."}
         </p>
       )}
       {!loading && !error && items.length > 0 && (
         <>
-          <label className="mt-6 flex max-w-md items-center gap-3 border-b border-[#aaa79e] py-3 font-mono text-[10px] tracking-[.1em]">
-            <span className="shrink-0 text-[#ed542c]">SEARCH /</span>
+          <label className="archive-search">
+            <span>Search /</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={`SEARCH ${kind.toUpperCase()}`}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-xs tracking-normal outline-none placeholder:text-[#8b8982]"
+              placeholder="Filter archive"
+              aria-label={`Search ${kind}`}
             />
           </label>
-          {visibleItems.length ? (
-            <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {!visibleItems.length ? (
+            <p className="archive-status" role="status">
+              No matching archive entries.
+            </p>
+          ) : props.kind === "research" ? (
+            <div className="research-stack">
               {visibleItems.map((item) => (
-                <a
+                <ResearchEntry
                   key={item.id}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block cursor-pointer border-t border-[#aaa79e] pt-3 text-inherit no-underline"
-                >
-                  <div className="aspect-square overflow-hidden bg-[#d8d5cd]">
-                    <img
-                      src={resolveApiUrl(item.thumbnail_url)}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] group-hover:grayscale-0"
-                      onError={(event) => {
-                        event.currentTarget.style.display = "none";
-                      }}
-                    />
-                  </div>
-                  <div className="mt-4 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <time
-                        dateTime={item.publication_date}
-                        className="mb-2 block font-mono text-[10px] tracking-[.08em] text-[#ed542c]"
-                      >
-                        {new Intl.DateTimeFormat("en", {
-                          year: "numeric",
-                          month: "short",
-                          day: "2-digit",
-                          timeZone: "UTC",
-                        }).format(
-                          new Date(`${item.publication_date}T00:00:00Z`),
-                        )}
-                      </time>
-                      <h2 className="m-0 text-justify text-xl leading-tight font-medium tracking-[-.03em]">
-                        {item.title}
-                      </h2>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs text-[#ed542c]">
-                      ↗
-                    </span>
-                  </div>
-                  <p className="mt-3 text-justify text-sm leading-6 text-[#68665f]">
-                    {item.description}
-                  </p>
-                </a>
+                  item={item}
+                  onInquire={props.onInquire}
+                />
               ))}
             </div>
           ) : (
-            <p className="mt-10 text-sm text-[#68665f]">
-              No {kind} match “{query}”.
-            </p>
+            <ul className="writings-list">
+              {visibleItems.map((item) => (
+                <li key={item.id}>
+                  <a
+                    className="writing-entry"
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div>
+                      <EntryDate date={item.publication_date} />
+                      <h2>{item.title}</h2>
+                      <p>{item.description}</p>
+                    </div>
+                    <span className="diagonal-arrow" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
         </>
       )}

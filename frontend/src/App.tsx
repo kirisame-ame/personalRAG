@@ -1,18 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { AdminPage } from "./pages/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
 import { ResearchPage } from "./pages/ResearchPage";
 import { WritingsPage } from "./pages/WritingsPage";
-import { AdminPage } from "./pages/AdminPage";
 
-export type Page = "chat" | "research" | "writings" | "admin";
+type Page = "chat" | "research" | "writings" | "admin";
+type Paper = "chart" | "wash";
 
-const pages: { id: Page; label: string; icon: string }[] = [
-  { id: "chat", label: "Chat", icon: "↗" },
-  { id: "research", label: "Research", icon: "◫" },
-  { id: "writings", label: "Writings", icon: "✎" },
-];
+const pages = [
+  { id: "chat", label: "Chat" },
+  { id: "research", label: "Research" },
+  { id: "writings", label: "Writings" },
+] as const;
 
-const pageFromPath = (): Page => {
+const paperStorageKey = "personal-rag-paper";
+
+function readPaper(): Paper {
+  try {
+    return localStorage.getItem(paperStorageKey) === "wash" ? "wash" : "chart";
+  } catch {
+    return "chart";
+  }
+}
+
+function pageFromPath(): Page {
   const path = window.location.pathname.replace(/\/$/, "");
   if (path === "/admin") return "admin";
   if (path === "/research") return "research";
@@ -26,125 +37,186 @@ const pageFromPath = (): Page => {
     return "writings";
   }
   return "chat";
-};
+}
+
+function pathForPage(page: Page) {
+  return page === "chat" ? "/" : `/${page}`;
+}
 
 function App() {
   const [page, setPage] = useState<Page>(pageFromPath);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [chatOpened, setChatOpened] = useState(page === "chat");
+  const [paper, setPaper] = useState<Paper>(readPaper);
+  const [query, setQuery] = useState("");
+  const queryRef = useRef<HTMLTextAreaElement>(null);
+  const focusQuery = useRef(false);
+
   useEffect(() => {
-    const handlePopState = () => setPage(pageFromPath());
+    const handlePopState = () => {
+      const nextPage = pageFromPath();
+      setPage(nextPage);
+      if (nextPage === "chat") setChatOpened(true);
+    };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-  const pageNumber = String(
-    page === "admin" ? 0 : pages.findIndex((item) => item.id === page) + 1,
-  ).padStart(3, "0");
 
-  const handlePageChange = (nextPage: Page) => {
-    setPage(nextPage);
-    setMobileMenuOpen(false);
-    const path = nextPage === "chat" ? "/" : `/${nextPage}`;
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, "", path);
+  useEffect(() => {
+    document.documentElement.dataset.paper = paper;
+    try {
+      localStorage.setItem(paperStorageKey, paper);
+    } catch {
+      // The paper finish still applies when storage is unavailable.
     }
+  }, [paper]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (page === "chat" && focusQuery.current) {
+      queryRef.current?.focus();
+      focusQuery.current = false;
+    }
+  }, [page]);
+
+  const navigate = (nextPage: Page) => {
+    const path = pathForPage(nextPage);
+    if (window.location.pathname !== path)
+      window.history.pushState({}, "", path);
+    if (nextPage === "chat") setChatOpened(true);
+    setPage(nextPage);
+  };
+
+  const followPage = (event: MouseEvent<HTMLAnchorElement>, nextPage: Page) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    navigate(nextPage);
+  };
+
+  const inquire = (title: string) => {
+    setQuery(`Summarize the methodology and findings of “${title}”.`);
+    focusQuery.current = true;
+    navigate("chat");
   };
 
   return (
-    <div className="relative flex h-svh flex-col overflow-hidden bg-[#eeece6] text-[#151515] before:pointer-events-none before:fixed before:inset-0 before:[background-image:linear-gradient(rgba(20,20,20,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(20,20,20,.045)_1px,transparent_1px)] before:[background-size:64px_64px] before:opacity-40">
-      <header className="relative z-10 shrink-0 border-b border-[#aaa79e] bg-[rgba(238,236,230,.88)]">
-        <div className="relative mx-auto flex min-h-16 w-full items-center justify-between px-4 sm:max-w-[1440px] sm:px-6">
-          <button
-            className="inline-flex h-full cursor-pointer items-center border-0 bg-transparent p-0 font-mono text-xs leading-none font-semibold tracking-[.08em]"
-            onClick={() => handlePageChange("chat")}
-            aria-label="Go to home"
+    <div className="app-shell">
+      <div className="paper-grain" aria-hidden="true" />
+      <div className="celestial-background" aria-hidden="true" />
+
+      <header className="archive-header">
+        <div className="header-inner">
+          <a
+            className="archive-brand"
+            href="/"
+            onClick={(event) => followPage(event, "chat")}
+            aria-label="William Andrian Archive home"
           >
-            WILLIAM ANDRIAN<span className="mx-[3px] text-[#ed542c]">/</span>
-            ARCHIVE
-          </button>
-          <nav
-            className="hidden items-center gap-5 sm:flex sm:gap-7"
-            aria-label="Primary navigation"
-          >
-            {pages.map((item) => (
-              <button
-                key={item.id}
-                className={`inline-flex cursor-pointer items-center border-0 bg-transparent font-mono text-xs leading-none ${page === item.id ? "text-[#151515]" : "text-[#55534e]"}`}
-                onClick={() => handlePageChange(item.id)}
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="8"
+                cy="8"
+                r="6.2"
+                stroke="currentColor"
+                strokeWidth="1.1"
+              />
+              <path d="M8 3.2 12.8 8 8 12.8 3.2 8Z" stroke="var(--gold)" />
+              <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+            </svg>
+            <span>
+              W. Andrian <b>/</b> Archive
+            </span>
+          </a>
+          <nav className="archive-nav" aria-label="Primary">
+            {pages.map(({ id, label }) => (
+              <a
+                key={id}
+                href={pathForPage(id)}
+                aria-current={page === id ? "page" : undefined}
+                onClick={(event) => followPage(event, id)}
               >
-                <span className="inline-flex items-baseline underline decoration-1 underline-offset-4">
-                  {item.label}
-                  <span className="ml-1 text-[#ed542c]">{item.icon}</span>
-                </span>
-              </button>
+                {label}
+              </a>
             ))}
           </nav>
-          <button
-            type="button"
-            className="flex h-9 w-9 cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent sm:hidden"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            aria-label="Toggle navigation"
-            aria-expanded={mobileMenuOpen}
+          <div
+            className="paper-selector"
+            role="group"
+            aria-label="Parchment finish"
           >
-            <span className="block h-px w-5 bg-[#151515]" />
-            <span className="block h-px w-5 bg-[#151515]" />
-            <span className="block h-px w-5 bg-[#151515]" />
-          </button>
-          {mobileMenuOpen && (
-            <nav
-              className="absolute top-full right-0 flex min-w-44 flex-col border border-[#aaa79e] bg-[#eeece6] shadow-[0_12px_24px_rgba(21,21,21,.08)] sm:hidden"
-              aria-label="Mobile navigation"
-            >
-              {pages.map((item) => (
-                <button
-                  key={item.id}
-                  className={`flex cursor-pointer items-center justify-between border-0 border-b border-[#c3c0b7] bg-transparent px-4 py-3 text-left font-mono text-xs last:border-b-0 ${page === item.id ? "text-[#151515]" : "text-[#55534e]"}`}
-                  onClick={() => handlePageChange(item.id)}
-                >
-                  {item.label}
-                  <span className="text-[#ed542c]">{item.icon}</span>
-                </button>
-              ))}
-            </nav>
-          )}
-          <div className="hidden items-center font-mono text-[10px] leading-none tracking-[.04em] text-[#77756f] sm:flex">
-            <button
-              type="button"
-              onClick={() => handlePageChange("admin")}
-              aria-label="Open admin dashboard"
-              className="mt-[1.2px] mr-3 inline-flex h-4 w-4 cursor-pointer items-center justify-center border-0 bg-transparent text-[#55534e] hover:text-[#ed542c]"
-            >
-              ⚙
-            </button>
-            <i className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-[#ed542c]" />
-            {page === "admin"
-              ? "ADMIN / PERSONAL RAG"
-              : "ONLINE / PERSONAL RAG"}
+            {(["chart", "wash"] as const).map((finish) => (
+              <button
+                key={finish}
+                type="button"
+                aria-pressed={paper === finish}
+                onClick={() => setPaper(finish)}
+              >
+                {finish}
+              </button>
+            ))}
           </div>
         </div>
       </header>
 
       <main
-        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 sm:pt-4"
-        style={{ scrollbarGutter: "stable" }}
+        className={`archive-main ${page === "chat" ? "archive-main-chat" : ""}`}
       >
-        <div
-          className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6 ${page === "chat" ? "max-w-[1440px]" : "max-w-[1040px]"}`}
-        >
-          <div className="shrink-0 border-b border-[#bbb8ae] pb-3 font-mono text-[10px] tracking-[.12em] text-[#77756f]">
-            <span className="text-[#ed542c]">{pageNumber}</span> /{" "}
-            {page.toUpperCase()}
-          </div>
-          {page === "chat" && <ChatPage />}
-          {page === "research" && <ResearchPage />}
-          {page === "writings" && <WritingsPage />}
-          {page === "admin" && <AdminPage />}
-        </div>
+        {chatOpened && (
+          <ChatPage
+            visible={page === "chat"}
+            query={query}
+            onQueryChange={setQuery}
+            queryRef={queryRef}
+          />
+        )}
+        {page === "research" && <ResearchPage onInquire={inquire} />}
+        {page === "writings" && <WritingsPage />}
+        {page === "admin" && <AdminPage />}
       </main>
 
-      <footer className="relative z-10 grid shrink-0 grid-cols-3 border-t border-[#aaa79e] px-5 py-3 font-mono text-[8px] tracking-[.06em] text-[#77756f] sm:px-[5vw] sm:text-[10px]">
-        <span>© 2026 William Andrian</span>
-        <span className="hidden text-center sm:inline">Archive</span>
-        <span className="text-right">↑</span>
+      <footer className="archive-footer">
+        <div className="footer-inner">
+          <span>© 2026 William Andrian</span>
+          <span className="footer-site">ARCHIVE.KIRISAME.JP.NET</span>
+          <div className="footer-actions">
+            <a
+              href="/admin"
+              className="admin-link"
+              aria-label="Open admin dashboard"
+              title="Admin"
+              onClick={(event) => followPage(event, "admin")}
+            >
+              ⚙
+            </a>
+            <button
+              type="button"
+              onClick={() =>
+                window.scrollTo({
+                  top: 0,
+                  behavior: window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                  ).matches
+                    ? "instant"
+                    : "smooth",
+                })
+              }
+            >
+              ↑ Top
+            </button>
+          </div>
+        </div>
       </footer>
     </div>
   );
