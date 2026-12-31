@@ -332,7 +332,7 @@
 }
 .archive-frame:hover:not(:disabled)::after { border-color: var(--gold); }
 
-.transmit-button {
+.send-button {
   flex: none;
   align-self: stretch;
   min-height: 42px;
@@ -344,8 +344,8 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
-.transmit-button:hover:enabled { background: color-mix(in srgb, var(--action) 86%, black); }
-.transmit-button:disabled { opacity: 0.65; }
+.send-button:hover:enabled { background: color-mix(in srgb, var(--action) 86%, black); }
+.send-button:disabled { opacity: 0.65; }
 
 .footer-inner {
   display: flex;
@@ -469,7 +469,7 @@
   .query-form { padding: 14px; gap: 8px; }
   .query-field { padding-inline: 9px; gap: 8px; }
   .query-field textarea { font-size: 16px; }
-  .transmit-button { padding-inline: 10px; letter-spacing: 0.08em; }
+  .send-button { padding-inline: 10px; letter-spacing: 0.08em; }
   .index-header h1 { font-size: 30px; }
   .research-detail { padding: 20px; }
 }

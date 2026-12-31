@@ -483,16 +483,10 @@ export function ChatPage({
           </label>
           <button
             type="submit"
-            className="archive-frame transmit-button"
+            className="archive-frame send-button"
             disabled={!canSend}
           >
-            {isLoading ? (
-              "Working"
-            ) : (
-              <>
-                Transmit <span className="diagonal-arrow" aria-hidden="true" />
-              </>
-            )}
+            {isLoading ? "Working" : "Send"}
           </button>
         </form>
       </section>

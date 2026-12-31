@@ -149,7 +149,7 @@ function App() {
 
       <footer className="archive-footer">
         <div className="footer-inner">
-          <span>© 2026 William Andrian</span>
+          <span>© 2027 William Andrian</span>
           <span className="footer-site">ARCHIVE.KIRISAME.JP.NET</span>
           <div className="footer-actions">
             <a
