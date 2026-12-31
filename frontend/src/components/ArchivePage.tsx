@@ -113,14 +113,7 @@ export function ArchivePage(props: ArchivePageProps) {
   return (
     <section className="archive-index">
       <div className={`index-header ${research ? "index-header-ruled" : ""}`}>
-        <div>
-          <p className="folio-label">
-            {research
-              ? "Folio 002 // Published research"
-              : "Folio 003 // Writings"}
-          </p>
-          <h1>{research ? "Research" : "Writings"}</h1>
-        </div>
+        <h1>{research ? "Research" : "Writings"}</h1>
         {research && years.length > 1 && (
           <div
             className="year-filters"

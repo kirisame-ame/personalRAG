@@ -67,7 +67,7 @@ export function Modal({
           <button
             type="button"
             onClick={onConfirm}
-            className="cursor-pointer border border-[var(--gold-text)] bg-[var(--gold-text)] px-3 py-2 text-[var(--paper)]"
+            className="cursor-pointer border border-[var(--action)] bg-[var(--action)] px-3 py-2 text-[var(--reverse)]"
           >
             {confirmLabel}
           </button>

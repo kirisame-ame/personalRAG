@@ -95,7 +95,7 @@ function App() {
             className="archive-brand"
             href="/"
             onClick={(event) => followPage(event, "chat")}
-            aria-label="William Andrian Archive home"
+            aria-label="Archive home"
           >
             <svg
               width="14"
@@ -114,9 +114,7 @@ function App() {
               <path d="M8 3.2 12.8 8 8 12.8 3.2 8Z" stroke="var(--gold)" />
               <circle cx="8" cy="8" r="1.4" fill="currentColor" />
             </svg>
-            <span>
-              W. Andrian <b>/</b> Archive
-            </span>
+            <span>Archive</span>
           </a>
           <nav className="archive-nav" aria-label="Primary">
             {pages.map(({ id, label }) => (

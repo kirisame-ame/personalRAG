@@ -382,24 +382,17 @@ export function ChatPage({
     <div className="chat-view" hidden={!visible}>
       <section className="folio-sheet" aria-label="Chat archive">
         <div className="folio-bar">
-          <div className="folio-name">
-            <span className="gold-diamond" aria-hidden="true" />
-            <span>Folio 001</span>
-            <span className="folio-description">// Live archive query</span>
-          </div>
-          <div className="folio-controls">
-            <span>
-              {exchanges} {exchanges === 1 ? "exchange" : "exchanges"}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowClearConfirmation(true)}
-              disabled={isLoading}
-              aria-label="Clear chat"
-            >
-              Clear
-            </button>
-          </div>
+          <span>
+            {exchanges} {exchanges === 1 ? "exchange" : "exchanges"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowClearConfirmation(true)}
+            disabled={isLoading}
+            aria-label="Clear chat"
+          >
+            Clear
+          </button>
         </div>
         <Modal
           open={showClearConfirmation}
@@ -503,10 +496,6 @@ export function ChatPage({
           </button>
         </form>
       </section>
-      <div className="chat-colophon">
-        <span>Personal RAG · Indexed papers &amp; writings</span>
-        <span>Press Enter to transmit</span>
-      </div>
     </div>
   );
 }
