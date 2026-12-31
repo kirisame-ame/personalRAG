@@ -5,23 +5,12 @@ import { ResearchPage } from "./pages/ResearchPage";
 import { WritingsPage } from "./pages/WritingsPage";
 
 type Page = "chat" | "research" | "writings" | "admin";
-type Paper = "chart" | "wash";
 
 const pages = [
   { id: "chat", label: "Chat" },
   { id: "research", label: "Research" },
   { id: "writings", label: "Writings" },
 ] as const;
-
-const paperStorageKey = "personal-rag-paper";
-
-function readPaper(): Paper {
-  try {
-    return localStorage.getItem(paperStorageKey) === "wash" ? "wash" : "chart";
-  } catch {
-    return "chart";
-  }
-}
 
 function pageFromPath(): Page {
   const path = window.location.pathname.replace(/\/$/, "");
@@ -46,7 +35,6 @@ function pathForPage(page: Page) {
 function App() {
   const [page, setPage] = useState<Page>(pageFromPath);
   const [chatOpened, setChatOpened] = useState(page === "chat");
-  const [paper, setPaper] = useState<Paper>(readPaper);
   const [query, setQuery] = useState("");
   const queryRef = useRef<HTMLTextAreaElement>(null);
   const focusQuery = useRef(false);
@@ -60,15 +48,6 @@ function App() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-
-  useEffect(() => {
-    document.documentElement.dataset.paper = paper;
-    try {
-      localStorage.setItem(paperStorageKey, paper);
-    } catch {
-      // The paper finish still applies when storage is unavailable.
-    }
-  }, [paper]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -151,22 +130,6 @@ function App() {
               </a>
             ))}
           </nav>
-          <div
-            className="paper-selector"
-            role="group"
-            aria-label="Parchment finish"
-          >
-            {(["chart", "wash"] as const).map((finish) => (
-              <button
-                key={finish}
-                type="button"
-                aria-pressed={paper === finish}
-                onClick={() => setPaper(finish)}
-              >
-                {finish}
-              </button>
-            ))}
-          </div>
         </div>
       </header>
 
