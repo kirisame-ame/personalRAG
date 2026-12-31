@@ -67,7 +67,7 @@ export function ContentFormModal({
       onMouseDown={() => !saving && onCancel()}
     >
       <form
-        className="my-auto w-full max-w-xl cursor-auto border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_28px_rgba(21,21,21,.2)]"
+        className="my-auto w-full max-w-xl cursor-auto border border-[var(--line-strong)] bg-[var(--paper)] p-5 shadow-[0_12px_28px_rgba(21,21,21,.2)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -97,7 +97,7 @@ export function ContentFormModal({
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              className="border border-[#aaa79e] bg-transparent p-3 font-sans text-sm tracking-normal"
+              className="border border-[var(--line-strong)] bg-transparent p-3 font-sans text-sm tracking-normal"
             />
           </label>
           <label className="grid gap-1 font-mono text-[10px] tracking-[.08em]">
@@ -106,7 +106,7 @@ export function ContentFormModal({
               required
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              className="border border-[#aaa79e] bg-transparent p-3 font-sans text-sm tracking-normal"
+              className="border border-[var(--line-strong)] bg-transparent p-3 font-sans text-sm tracking-normal"
             />
           </label>
           <label className="grid gap-1 font-mono text-[10px] tracking-[.08em]">
@@ -116,7 +116,7 @@ export function ContentFormModal({
               type="date"
               value={publicationDate}
               onChange={(event) => setPublicationDate(event.target.value)}
-              className="border border-[#aaa79e] bg-transparent p-3 font-sans text-sm tracking-normal"
+              className="border border-[var(--line-strong)] bg-transparent p-3 font-sans text-sm tracking-normal"
             />
           </label>
           <label className="grid gap-1 font-mono text-[10px] tracking-[.08em]">
@@ -128,7 +128,7 @@ export function ContentFormModal({
               onChange={(event) =>
                 setThumbnail(event.target.files?.[0] || null)
               }
-              className="border border-[#aaa79e] bg-transparent p-3 text-xs tracking-normal"
+              className="border border-[var(--line-strong)] bg-transparent p-3 text-xs tracking-normal"
             />
           </label>
           {previewUrl && (
@@ -141,7 +141,7 @@ export function ContentFormModal({
           <label className="grid gap-1 font-mono text-[10px] tracking-[.08em]">
             <span className="flex justify-between">
               <span>SHORT DESCRIPTION</span>
-              <span className={wordCount > 200 ? "text-[#ed542c]" : ""}>
+              <span className={wordCount > 200 ? "text-[var(--gold-text)]" : ""}>
                 {wordCount} / 200 WORDS
               </span>
             </span>
@@ -150,23 +150,23 @@ export function ContentFormModal({
               rows={6}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              className="resize-y border border-[#aaa79e] bg-transparent p-3 font-sans text-sm leading-6 tracking-normal"
+              className="resize-y border border-[var(--line-strong)] bg-transparent p-3 font-sans text-sm leading-6 tracking-normal"
             />
           </label>
         </div>
-        {error && <p className="mt-3 text-sm text-[#ed542c]">{error}</p>}
+        {error && <p className="mt-3 text-sm text-[var(--gold-text)]">{error}</p>}
         <div className="mt-5 flex justify-end gap-3 font-mono text-[10px] tracking-[.08em]">
           <button
             type="button"
             disabled={saving}
             onClick={onCancel}
-            className="border border-[#aaa79e] px-3 py-2"
+            className="border border-[var(--line-strong)] px-3 py-2"
           >
             CANCEL
           </button>
           <button
             disabled={saving || wordCount > 200}
-            className="bg-[#ed542c] px-3 py-2 text-[#eeece6] disabled:opacity-40"
+            className="bg-[var(--gold-text)] px-3 py-2 text-[var(--paper)] disabled:opacity-40"
           >
             {saving ? "SAVING…" : "SAVE ↗"}
           </button>

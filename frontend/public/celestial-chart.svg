@@ -1,0 +1,25 @@
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg">
+  <!-- Top-center Traveler / Astrolabe Concentric Rings -->
+  <g transform="translate(720, 120)" fill="none">
+    <circle r="380" stroke="#161412" stroke-width="0.6" stroke-opacity="0.32"/>
+    <circle r="340" stroke="#a58034" stroke-width="0.7" stroke-opacity="0.5" stroke-dasharray="2 6"/>
+    <circle r="240" stroke="#161412" stroke-width="0.55" stroke-opacity="0.28"/>
+    <circle r="150" stroke="#a58034" stroke-width="0.8" stroke-opacity="0.55"/>
+    <circle r="76" stroke="#161412" stroke-width="0.8" stroke-opacity="0.4"/>
+    <!-- Crescent Gold Leaf Arc (inspired by reference image 65) -->
+    <path d="M -54 54 A 76 76 0 0 0 54 54 A 68 68 0 0 1 -54 54 Z" fill="#bd9542" fill-opacity="0.45"/>
+    <!-- Radial celestial axes -->
+    <line x1="-560" y1="0" x2="560" y2="0" stroke="#161412" stroke-width="0.45" stroke-opacity="0.25"/>
+    <line x1="0" y1="-220" x2="0" y2="680" stroke="#161412" stroke-width="0.45" stroke-opacity="0.25"/>
+    <line x1="-420" y1="-420" x2="420" y2="420" stroke="#161412" stroke-width="0.4" stroke-opacity="0.18"/>
+    <line x1="420" y1="-420" x2="-420" y2="420" stroke="#161412" stroke-width="0.4" stroke-opacity="0.18"/>
+    <!-- Octagon geometric frame -->
+    <polygon points="0,-240 170,-170 240,0 170,170 0,240 -170,170 -240,0 -170,-170" stroke="#a58034" stroke-width="0.55" stroke-opacity="0.38"/>
+  </g>
+  <!-- Secondary lower-right orbital compass arc -->
+  <g transform="translate(1280, 760)" fill="none">
+    <circle r="220" stroke="#161412" stroke-width="0.55" stroke-opacity="0.25"/>
+    <circle r="196" stroke="#a58034" stroke-width="0.7" stroke-opacity="0.4" stroke-dasharray="1 8"/>
+    <circle r="120" stroke="#161412" stroke-width="0.5" stroke-opacity="0.22"/>
+  </g>
+</svg>

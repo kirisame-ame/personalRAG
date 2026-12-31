@@ -182,48 +182,48 @@ export function AdminPage() {
 
   if (!authenticated) {
     return (
-      <section className="max-w-md py-12 sm:py-20">
-        <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[#ed542c]">
+      <section className="max-w-md py-4">
+        <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[var(--gold-text)]">
           ADMIN / ACCESS
         </p>
-        <h1 className="text-5xl leading-none font-medium tracking-[-.06em]">
-          Manage <em className="font-serif font-normal">archive.</em>
+        <h1 className="text-3xl leading-none tracking-tight sm:text-4xl">
+          Manage archive
         </h1>
         <form onSubmit={login} className="mt-10 flex flex-col gap-3">
           <input
             required
-            className="border border-[#aaa79e] bg-transparent p-3 font-mono text-xs"
+            className="border border-[var(--line-strong)] bg-transparent p-3 font-mono text-xs"
             placeholder="USERNAME"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
           />
           <input
             required
-            className="border border-[#aaa79e] bg-transparent p-3 font-mono text-xs"
+            className="border border-[var(--line-strong)] bg-transparent p-3 font-mono text-xs"
             placeholder="PASSWORD"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
-          <button className="cursor-pointer bg-[#151515] p-3 font-mono text-xs text-[#eeece6] hover:bg-[#ed542c]">
+          <button className="cursor-pointer bg-[var(--ink)] p-3 font-mono text-xs text-[var(--paper)] hover:bg-[var(--gold-text)]">
             SIGN IN ↗
           </button>
         </form>
-        {message && <p className="mt-4 text-sm text-[#ed542c]">{message}</p>}
+        {message && <p className="mt-4 text-sm text-[var(--gold-text)]">{message}</p>}
       </section>
     );
   }
 
   const activeEntries = activeTab === "documents" ? [] : entries[activeTab];
   return (
-    <section className="max-w-4xl py-12 sm:py-20">
+    <section className="max-w-4xl py-4">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[#ed542c]">
+          <p className="mb-3 font-mono text-[11px] tracking-[.14em] text-[var(--gold-text)]">
             ADMIN / ARCHIVE
           </p>
-          <h1 className="text-5xl leading-none font-medium tracking-[-.06em]">
-            Manage <em className="font-serif font-normal">archive.</em>
+          <h1 className="text-3xl leading-none tracking-tight sm:text-4xl">
+            Manage archive
           </h1>
         </div>
         <button
@@ -233,12 +233,12 @@ export function AdminPage() {
               credentials: "include",
             }).then(() => setAuthenticated(false))
           }
-          className="font-mono text-[10px] underline hover:text-[#ed542c]"
+          className="font-mono text-[10px] underline hover:text-[var(--gold-text)]"
         >
           SIGN OUT
         </button>
       </div>
-      <div className="mt-10 flex gap-5 border-b border-[#aaa79e] font-mono text-xs">
+      <div className="mt-10 flex gap-5 border-b border-[var(--line-strong)] font-mono text-xs">
         {(["documents", "research", "writings"] as AdminTab[]).map((tab) => (
           <button
             key={tab}
@@ -247,7 +247,7 @@ export function AdminPage() {
               setActiveTab(tab);
               setMessage("");
             }}
-            className={`border-0 bg-transparent px-0 pb-3 capitalize ${activeTab === tab ? "text-[#ed542c] underline underline-offset-4" : "text-[#68665f]"}`}
+            className={`border-0 bg-transparent px-0 pb-3 capitalize ${activeTab === tab ? "text-[var(--gold-text)] underline underline-offset-4" : "text-[var(--ink-muted)]"}`}
           >
             {tab}
           </button>
@@ -258,9 +258,9 @@ export function AdminPage() {
         <>
           <form
             onSubmit={upload}
-            className="flex flex-wrap items-center gap-3 border-b border-[#aaa79e] py-5"
+            className="flex flex-wrap items-center gap-3 border-b border-[var(--line-strong)] py-5"
           >
-            <label className="cursor-pointer bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6]">
+            <label className="cursor-pointer bg-[var(--ink)] px-4 py-3 font-mono text-xs text-[var(--paper)]">
               SELECT DOCUMENT
               <input
                 type="file"
@@ -270,7 +270,7 @@ export function AdminPage() {
                 className="sr-only"
               />
             </label>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-[#68665f]">
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--ink-muted)]">
               {selectedFiles?.length
                 ? Array.from(selectedFiles)
                     .map((file) => file.name)
@@ -279,12 +279,12 @@ export function AdminPage() {
             </span>
             <button
               disabled={!selectedFiles?.length}
-              className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] disabled:opacity-35"
+              className="bg-[var(--ink)] px-4 py-3 font-mono text-xs text-[var(--paper)] disabled:opacity-35"
             >
               UPLOAD ↗
             </button>
           </form>
-          <div className="mt-8 divide-y divide-[#c3c0b7] border-y border-[#aaa79e]">
+          <div className="mt-8 divide-y divide-[var(--line)] border-y border-[var(--line-strong)]">
             {files.map((file) => (
               <div
                 key={file.file_hash}
@@ -293,14 +293,14 @@ export function AdminPage() {
                 <span className="min-w-0 break-words">{file.source_file}</span>
                 <button
                   onClick={() => setFileToRemove(file.source_file)}
-                  className="shrink-0 text-[#ed542c] underline"
+                  className="shrink-0 text-[var(--gold-text)] underline"
                 >
                   REMOVE
                 </button>
               </div>
             ))}
             {!files.length && (
-              <p className="py-4 text-sm text-[#68665f]">
+              <p className="py-4 text-sm text-[var(--ink-muted)]">
                 No indexed documents.
               </p>
             )}
@@ -308,19 +308,19 @@ export function AdminPage() {
         </>
       ) : (
         <>
-          <div className="flex justify-end border-b border-[#aaa79e] py-5">
+          <div className="flex justify-end border-b border-[var(--line-strong)] py-5">
             <button
               onClick={() => {
                 setEditingEntry(null);
                 setFormError("");
                 setFormOpen(true);
               }}
-              className="bg-[#151515] px-4 py-3 font-mono text-xs text-[#eeece6] hover:bg-[#ed542c]"
+              className="bg-[var(--ink)] px-4 py-3 font-mono text-xs text-[var(--paper)] hover:bg-[var(--gold-text)]"
             >
               ADD {activeTab === "research" ? "RESEARCH" : "WRITING"} ↗
             </button>
           </div>
-          <div className="mt-8 divide-y divide-[#c3c0b7] border-y border-[#aaa79e]">
+          <div className="mt-8 divide-y divide-[var(--line)] border-y border-[var(--line-strong)]">
             {activeEntries.map((entry) => (
               <div
                 key={entry.id}
@@ -330,7 +330,7 @@ export function AdminPage() {
                   <p className="m-0 truncate text-sm font-medium">
                     {entry.title}
                   </p>
-                  <p className="mt-1 mb-0 truncate font-mono text-[10px] text-[#68665f]">
+                  <p className="mt-1 mb-0 truncate font-mono text-[10px] text-[var(--ink-muted)]">
                     {entry.url}
                   </p>
                 </div>
@@ -347,7 +347,7 @@ export function AdminPage() {
                   </button>
                   <button
                     onClick={() => setEntryToDelete(entry)}
-                    className="text-[#ed542c] underline"
+                    className="text-[var(--gold-text)] underline"
                   >
                     REMOVE
                   </button>
@@ -355,12 +355,12 @@ export function AdminPage() {
               </div>
             ))}
             {!activeEntries.length && (
-              <p className="py-4 text-sm text-[#68665f]">No {activeTab} yet.</p>
+              <p className="py-4 text-sm text-[var(--ink-muted)]">No {activeTab} yet.</p>
             )}
           </div>
         </>
       )}
-      {message && <p className="mt-4 text-sm text-[#ed542c]">{message}</p>}
+      {message && <p className="mt-4 text-sm text-[var(--gold-text)]">{message}</p>}
 
       <Modal
         open={fileToRemove !== null}

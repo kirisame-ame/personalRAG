@@ -41,7 +41,7 @@ export function Modal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm cursor-auto border border-[#aaa79e] bg-[#eeece6] p-5 shadow-[0_12px_24px_rgba(21,21,21,.16)]"
+        className="w-full max-w-sm cursor-auto border border-[var(--line-strong)] bg-[var(--paper)] p-5 shadow-[0_12px_24px_rgba(21,21,21,.16)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -53,21 +53,21 @@ export function Modal({
         >
           {title}
         </p>
-        <div className="mt-3 mb-5 text-sm leading-6 text-[#55534e]">
+        <div className="mt-3 mb-5 text-sm leading-6 text-[var(--ink-soft)]">
           {children}
         </div>
         <div className="flex justify-end gap-3 font-mono text-[10px] tracking-[.08em]">
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer border border-[#aaa79e] bg-transparent px-3 py-2 text-[#151515]"
+            className="cursor-pointer border border-[var(--line-strong)] bg-transparent px-3 py-2 text-[var(--ink)]"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="cursor-pointer border border-[#ed542c] bg-[#ed542c] px-3 py-2 text-[#eeece6]"
+            className="cursor-pointer border border-[var(--action)] bg-[var(--action)] px-3 py-2 text-[var(--reverse)]"
           >
             {confirmLabel}
           </button>
