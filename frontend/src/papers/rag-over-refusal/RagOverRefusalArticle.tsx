@@ -87,13 +87,13 @@ export default function RagOverRefusalArticle() {
         <a href="#results">Results</a>
         <a href="#method">Method</a>
       </nav>
-      <figure className="paper-finding">
-        <p className="paper-meta">Published PeerQA run</p>
-        <figcaption>
-          <strong>{data.finding[0]}</strong> {data.finding[1]}
-        </figcaption>
+      <div className="paper-finding">
+        <p>
+          In the published PeerQA run, <strong>{data.finding[0]}</strong>{" "}
+          {data.finding[1]}
+        </p>
         <p className="paper-note">{data.finding[2]}</p>
-      </figure>
+      </div>
 
       <section
         className="paper-section"
