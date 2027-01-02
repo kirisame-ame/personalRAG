@@ -141,7 +141,7 @@ export function ArchivePage(props: ArchivePageProps) {
 
   return (
     <section className="archive-index">
-      <div className={`index-header ${research ? "index-header-ruled" : ""}`}>
+      <div className="index-header index-header-ruled">
         <h1>{research ? "Research" : "Writings"}</h1>
         {research && years.length > 1 && (
           <div

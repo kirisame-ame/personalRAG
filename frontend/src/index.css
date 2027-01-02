@@ -26,6 +26,7 @@
   background: var(--paper);
   scrollbar-color: var(--line-strong) transparent;
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -156,7 +157,6 @@
 .archive-main-chat {
   display: flex;
   flex-direction: column;
-  padding-block: 40px;
 }
 
 .chat-view {
@@ -535,6 +535,7 @@
 .paper-comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .paper-evidence-panel { min-width: 0; border: 1px solid var(--line); background: var(--paper); padding: 14px; }
 .paper-evidence-panel h3, .paper-clause-title, .paper-rerun-title { font-weight: 600; }
+.paper-clause-title { color: var(--action); }
 .paper-response-text, .paper-evidence-panel blockquote { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .paper-excerpt h3 { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .paper-excerpt p { margin-top: 4px; color: var(--ink-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -583,7 +584,6 @@
   .archive-brand { gap: 6px; font-size: 11px; letter-spacing: 0.08em; }
   .archive-nav a { padding-inline: 10px; font-size: 10px; letter-spacing: 0.1em; }
   .archive-main { padding: 28px 20px; }
-  .archive-main-chat { padding-block: 24px; }
   .folio-sheet { min-height: 440px; }
   .folio-bar { padding-inline: 16px; font-size: 10px; letter-spacing: 0.08em; }
   .footer-site { display: none; }
