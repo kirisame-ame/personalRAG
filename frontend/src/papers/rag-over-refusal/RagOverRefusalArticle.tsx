@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { CapacitySweep, PublishedPromptTest } from "./CapacitySweep";
 import data from "./reruns.json";
 
 type Comparison = (typeof data.featured | typeof data.archive)[number];
@@ -83,6 +84,7 @@ export default function RagOverRefusalArticle() {
   return (
     <>
       <nav className="paper-sections" aria-label="On this page">
+        <a href="#model-comparison">Models</a>
         <a href="#examples">Examples</a>
         <a href="#results">Results</a>
         <a href="#method">Method</a>
@@ -94,6 +96,8 @@ export default function RagOverRefusalArticle() {
         </p>
         <p className="paper-note">{data.finding[2]}</p>
       </div>
+
+      <CapacitySweep />
 
       <section
         className="paper-section"
@@ -107,9 +111,7 @@ export default function RagOverRefusalArticle() {
             <PromptComparison key={comparison.id} comparison={comparison} />
           ))}
           <details className="paper-disclosure" id="archive">
-            <summary>
-              Browse the saved Kaggle comparisons · {data.archive.length} pairs
-            </summary>
+            <summary>See all {data.archive.length} Kaggle comparisons</summary>
             <div className="paper-disclosure-body paper-stack">
               <p>{data.archiveIntro}</p>
               {data.archive.map((comparison) => (
@@ -129,12 +131,9 @@ export default function RagOverRefusalArticle() {
         <p className="paper-section-intro">{data.resultsIntro}</p>
         <div className="paper-comparison-grid paper-results">
           {data.results.map((result) => (
-            <div
-              key={result.title}
-              className="paper-evidence-panel paper-result"
-            >
-              <p className="paper-meta">{result.label}</p>
+            <div key={result.title} className="paper-result">
               <h3>{result.title}</h3>
+              <p className="paper-note">{result.label}</p>
               <dl>
                 {result.measures.map((measure) => (
                   <div key={measure.label}>
@@ -204,7 +203,8 @@ export default function RagOverRefusalArticle() {
             </figure>
           ))}
         </div>
-        <h3 className="paper-rerun-title">About the rerun</h3>
+        <PublishedPromptTest />
+        <h3 className="paper-rerun-title">About the Kaggle rerun</h3>
         <p className="paper-section-intro">{data.rerunNote}</p>
         <p className="paper-note">
           <a href="https://aclanthology.org/2025.naacl-long.22/">PeerQA v1.0</a>{" "}

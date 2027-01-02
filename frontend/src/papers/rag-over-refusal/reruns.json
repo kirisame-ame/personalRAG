@@ -4,12 +4,12 @@
     "of over-refusals had gold evidence in context.",
     "33 of 45 cases · 95% CI 60–87%"
   ],
-  "examplesIntro": "Three examples from the saved Kaggle run, organized by the failure patterns in Section VII. Each prompt received the same passages.",
-  "archiveIntro": "The answer/refuse labels in this archive come from the forced-choice Prometheus-7B judge.",
+  "examplesIntro": "These examples come from the Kaggle rerun. Both prompts received the same passages.",
+  "archiveIntro": "Each pair shows the two answers and the excerpts both prompts received.",
   "featured": [
     {
       "id": "case-explicit-wording",
-      "pattern": "The “explicitly” trap",
+      "pattern": "Waiting for an exact phrase",
       "question": "Which specific fleet is being referred to in the context of the reduction measures discussed?",
       "explanation": "The baseline identified both phrases but withheld the fleet name. The softened response used the paragraph’s aviation context to resolve “commercial fleet” as the commercial aviation fleet.",
       "production": "The excerpt does not identify a specific fleet in the context of the reduction measures discussed. It refers generally to \"the aviation fleet\" [S3] and \"the commercial fleet\" [S5][S6], but no specific fleet is named.",
@@ -50,7 +50,7 @@
     },
     {
       "id": "case-negative-answer",
-      "pattern": "Negative-answer hedging",
+      "pattern": "Avoiding a negative answer",
       "question": "Does the orientation of the grid, with potentially more north-facing slopes in the Elwha area than in the Quinault area, affect the absorption of solar radiation, thereby influencing glacier distribution?",
       "explanation": "The baseline treated the slope question as unanswered. The softened response recovered the narrower answer supported by the text: the model omitted topographic shading and aspect-related melting. It left the real-world effect open.",
       "production": "The provided excerpts do not address whether grid orientation or a greater proportion of north-facing slopes in the Elwha versus the Quinault area affects solar radiation absorption and glacier distribution. The model is described as one-dimensional along flowlines, and the authors note that it \"neglects variability across the valleys that may be important, especially for spatially variable drivers of ablation, such as topographic shading\" [S5]. They also state that they \"did not consider the differences in the efficiency of melting across the Olympic Mountains\" [S4], and suggest that two-dimensional simulations including \"aspect-related melting\" could be future work [S5]. So this specific question is not answered in the context.",
@@ -91,7 +91,7 @@
     },
     {
       "id": "case-indirect-answer",
-      "pattern": "Indirect-answer blindness",
+      "pattern": "Missing an indirect answer",
       "question": "Can the annotation scheme be easily adapted to more domains?",
       "explanation": "The baseline saw the cross-domain evidence but waited for a direct claim about ease of adaptation. The softened response said “Yes, to a degree” and kept the authors’ limitations.",
       "production": "The context does not directly answer whether the annotation scheme can be easily adapted to more domains. It only notes that NLU++ defines generic and domain-specific intents and slots to promote data reusability [S6], and that cross-domain experiments test whether generic intents from one domain can boost another [S2][S4]. It also acknowledges limitations: the ontology does not exhaustively cover generic intents, the line between truly generic and \"anecdotally\" shared intents (e.g., refund) can be fine, and some generic intent boundaries are unclear even for expert annotators [S6]. No explicit claim is made about ease of adapting the scheme to additional domains.",
@@ -789,7 +789,7 @@
       ]
     }
   ],
-  "resultsIntro": "Production prompt → softened prompt. Each comparison holds the retrieved context fixed.",
+  "resultsIntro": "In each test, both prompts received the same passages. The published test and the Kaggle rerun used different sets of questions.",
   "results": [
     {
       "label": "ICAICTA 2026",
@@ -878,7 +878,7 @@
     ],
     "note": "The paper counted gold evidence as present at ≥60% token coverage. At an 80% threshold, 20 of the 45 refusals still had evidence present."
   },
-  "methodIntro": "Figure 2 in the paper. Both prompts keep the instruction to use only the supplied excerpts and paper metadata.",
+  "methodIntro": "Both prompts tell the model to use only the supplied excerpts and paper metadata. Figure 2 shows how the instructions for when to refuse changed.",
   "clauses": [
     {
       "title": "Production clause",
@@ -889,5 +889,5 @@
       "text": "An answer can be present in the context even when it is indirect, partial, or negative; do not require the context to state it explicitly or word-for-word. Treat “we did X instead” as answering whether Y was done, and state a negative finding when the context warrants it. Only reply that the answer is not in the context when the excerpts provide no relevant signal at all."
     }
   ],
-  "rerunNote": "The Kaggle rerun covered 210 questions from the 90 papers available as extracted text. OpenReview downloads for the other papers returned HTTP 403. OpenRouter routed most original pairs through different providers. The forced-choice Prometheus-7B judge agreed with 13 of 16 decisions in a small reviewed set."
+  "rerunNote": "The Kaggle rerun used 210 questions from 90 papers with available text. OpenReview blocked downloads for the other papers. OpenRouter sent the two requests to different providers for most pairs. In a manual check of 16 pairs, Prometheus-7B agreed with 13 judgments."
 }

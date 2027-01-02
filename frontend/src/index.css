@@ -535,10 +535,17 @@
 .paper-excerpt + .paper-excerpt { border-top: 1px solid var(--line); padding-top: 12px; }
 .paper-excerpt:target { border-inline-start: 2px solid var(--action); padding-inline-start: 10px; }
 
+.paper-result h3 { font-weight: 600; }
 .paper-result dl { margin-block: 12px; }
 .paper-result dl > div { padding-block: 8px; border-top: 1px solid var(--line); }
 .paper-result dt { font-size: 13px; }
-.paper-result dd:not(.paper-note) { font-size: 18px; font-weight: 600; color: var(--action); }
+.paper-result dd:not(.paper-note) { font-weight: 600; }
+.paper-plot { margin-block: 14px; max-width: 31rem; }
+.paper-plot svg { width: 100%; height: auto; font-size: 12px; fill: var(--ink-soft); }
+.paper-plot line { stroke: var(--line-strong); }
+.paper-plot-point circle, .paper-plot-point text { fill: var(--action); }
+.paper-table-wrap td small { display: block; color: var(--ink-muted); }
+.paper-example-notes li + li { margin-top: 8px; }
 .paper-conditioned-results, .paper-rerun-title { margin-top: 14px; }
 .paper-table-wrap { overflow-x: auto; }
 .paper-table-wrap table { width: 100%; min-width: 24rem; font-size: 13px; text-align: left; }
