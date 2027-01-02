@@ -106,10 +106,10 @@ export default function RagOverRefusalArticle() {
   return (
     <>
       <nav className="paper-sections" aria-label="On this page">
+        <a href="#method">Method</a>
         <a href="#examples">Examples</a>
         <a href="#model-comparison">Models</a>
         <a href="#results">Results</a>
-        <a href="#method">Method</a>
         <a href="#kaggle">Kaggle rerun</a>
       </nav>
       <div className="paper-finding">
@@ -119,6 +119,26 @@ export default function RagOverRefusalArticle() {
         </p>
         <p className="paper-note">{data.finding[2]}</p>
       </div>
+
+      <section
+        className="paper-section"
+        id="method"
+        aria-labelledby="method-title"
+      >
+        <h2 id="method-title">What changed in the prompt</h2>
+        <p className="paper-section-intro">{data.methodIntro}</p>
+        <div className="paper-comparison-grid">
+          {data.clauses.map((clause) => (
+            <figure key={clause.title} className="paper-evidence-panel">
+              <figcaption className="paper-clause-title">
+                {clause.title}
+              </figcaption>
+              <blockquote>{clause.text}</blockquote>
+            </figure>
+          ))}
+        </div>
+        <PublishedPromptTest />
+      </section>
 
       <PublishedExamples />
       <CapacitySweep />
@@ -170,26 +190,6 @@ export default function RagOverRefusalArticle() {
             <p className="paper-note">{data.conditionedResults.note}</p>
           </div>
         </details>
-      </section>
-
-      <section
-        className="paper-section"
-        id="method"
-        aria-labelledby="method-title"
-      >
-        <h2 id="method-title">What changed in the prompt</h2>
-        <p className="paper-section-intro">{data.methodIntro}</p>
-        <div className="paper-comparison-grid">
-          {data.clauses.map((clause) => (
-            <figure key={clause.title} className="paper-evidence-panel">
-              <figcaption className="paper-clause-title">
-                {clause.title}
-              </figcaption>
-              <blockquote>{clause.text}</blockquote>
-            </figure>
-          ))}
-        </div>
-        <PublishedPromptTest />
       </section>
 
       <section
