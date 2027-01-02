@@ -545,7 +545,13 @@
 .paper-plot line { stroke: var(--line-strong); }
 .paper-plot-point circle, .paper-plot-point text { fill: var(--action); }
 .paper-table-wrap td small { display: block; color: var(--ink-muted); }
-.paper-example-notes li + li { margin-top: 8px; }
+.paper-featured-example { border-bottom: 1px solid var(--line); padding-block: 18px 8px; }
+.paper-featured-example h3 { margin-top: 4px; font-size: 18px; font-weight: 600; }
+.paper-example-evidence { margin-block: 12px; }
+.paper-example-evidence > div + div { margin-top: 6px; }
+.paper-example-evidence dt { font-weight: 600; }
+.paper-example-evidence dd { color: var(--ink-soft); }
+.paper-featured-example h4 { font-weight: 600; }
 .paper-conditioned-results, .paper-rerun-title { margin-top: 14px; }
 .paper-table-wrap { overflow-x: auto; }
 .paper-table-wrap table { width: 100%; min-width: 24rem; font-size: 13px; text-align: left; }

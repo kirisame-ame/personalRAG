@@ -789,7 +789,6 @@
       ]
     }
   ],
-  "resultsIntro": "In each test, both prompts received the same passages. The published test and the Kaggle rerun used different sets of questions.",
   "results": [
     {
       "label": "ICAICTA 2026",

@@ -216,35 +216,6 @@ export function PublishedPromptTest() {
         labels were ambiguous on review. The overall drop is clearer than any
         one judgment about an answer.
       </p>
-      <details className="paper-disclosure">
-        <summary>Four examples from the published test</summary>
-        <div className="paper-disclosure-body">
-          <ul className="paper-example-notes">
-            <li>
-              <strong>Pv3D.</strong> The first answer quoted the passage about
-              camera pose but said it was unclear how the pose was combined with
-              the latent code. The revised answer explained that the paper uses
-              a projection.
-            </li>
-            <li>
-              <strong>Better Supervisory Signals.</strong> The first answer said
-              the paper did not compare the expected label with the most likely
-              noisy label. The revised answer explained why they can differ.
-            </li>
-            <li>
-              <strong>TILP.</strong> The first answer stopped because the
-              excerpts did not show the requested equation numbers. The revised
-              answer listed dimensions that were stated in the excerpts.
-            </li>
-            <li>
-              <strong>Provably Robust Adversarial Examples.</strong> The first
-              answer extracted numeric results from Table 3. The revised answer
-              said they were missing. The text extraction had scrambled the
-              table layout.
-            </li>
-          </ul>
-        </div>
-      </details>
     </div>
   );
 }
