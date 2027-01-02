@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { AdminPage } from "./pages/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
+import { PaperPage } from "./pages/PaperPage";
 import { ResearchPage } from "./pages/ResearchPage";
 import { WritingsPage } from "./pages/WritingsPage";
+import { findPaper } from "./papers";
 
 type Page = "chat" | "research" | "writings" | "admin";
 
@@ -12,19 +14,24 @@ const pages = [
   { id: "writings", label: "Writings" },
 ] as const;
 
-function pageFromPath(): Page {
+function readPath() {
   const path = window.location.pathname.replace(/\/$/, "");
+  const canonicalPath =
+    path === "/papers"
+      ? "/research"
+      : path === "/publications"
+        ? "/writings"
+        : path || "/";
+  if (canonicalPath !== path && path) {
+    window.history.replaceState({}, "", canonicalPath);
+  }
+  return canonicalPath;
+}
+
+function pageFromPath(path: string): Page {
   if (path === "/admin") return "admin";
-  if (path === "/research") return "research";
-  if (path === "/papers") {
-    window.history.replaceState({}, "", "/research");
-    return "research";
-  }
+  if (path === "/research" || path.startsWith("/research/")) return "research";
   if (path === "/writings") return "writings";
-  if (path === "/publications") {
-    window.history.replaceState({}, "", "/writings");
-    return "writings";
-  }
   return "chat";
 }
 
@@ -33,7 +40,10 @@ function pathForPage(page: Page) {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>(pageFromPath);
+  const [path, setPath] = useState(readPath);
+  const page = pageFromPath(path);
+  const paper = findPaper(path);
+  const isPaperRoute = path.startsWith("/research/");
   const [chatOpened, setChatOpened] = useState(page === "chat");
   const [query, setQuery] = useState("");
   const queryRef = useRef<HTMLTextAreaElement>(null);
@@ -41,31 +51,33 @@ function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const nextPage = pageFromPath();
-      setPage(nextPage);
-      if (nextPage === "chat") setChatOpened(true);
+      const nextPath = readPath();
+      setPath(nextPath);
+      if (pageFromPath(nextPath) === "chat") setChatOpened(true);
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    document.title = paper
+      ? `${paper.title} | William's Archive`
+      : "William's Archive";
+    if (!paper || !window.location.hash) window.scrollTo(0, 0);
     if (page === "chat" && focusQuery.current) {
       queryRef.current?.focus();
       focusQuery.current = false;
     }
-  }, [page]);
+  }, [path, page, paper]);
 
-  const navigate = (nextPage: Page) => {
-    const path = pathForPage(nextPage);
-    if (window.location.pathname !== path)
-      window.history.pushState({}, "", path);
-    if (nextPage === "chat") setChatOpened(true);
-    setPage(nextPage);
+  const navigate = (nextPath: string) => {
+    if (window.location.pathname !== nextPath)
+      window.history.pushState({}, "", nextPath);
+    if (pageFromPath(nextPath) === "chat") setChatOpened(true);
+    setPath(nextPath);
   };
 
-  const followPage = (event: MouseEvent<HTMLAnchorElement>, nextPage: Page) => {
+  const followPage = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       event.button !== 0 ||
       event.metaKey ||
@@ -75,13 +87,13 @@ function App() {
     )
       return;
     event.preventDefault();
-    navigate(nextPage);
+    navigate(event.currentTarget.pathname);
   };
 
   const inquire = (title: string) => {
     setQuery(`Summarize the methodology and findings of “${title}”.`);
     focusQuery.current = true;
-    navigate("chat");
+    navigate("/");
   };
 
   return (
@@ -94,7 +106,7 @@ function App() {
           <a
             className="archive-brand"
             href="/"
-            onClick={(event) => followPage(event, "chat")}
+            onClick={followPage}
             aria-label="Archive home"
           >
             <svg
@@ -122,7 +134,7 @@ function App() {
                 key={id}
                 href={pathForPage(id)}
                 aria-current={page === id ? "page" : undefined}
-                onClick={(event) => followPage(event, id)}
+                onClick={followPage}
               >
                 {label}
               </a>
@@ -142,7 +154,12 @@ function App() {
             queryRef={queryRef}
           />
         )}
-        {page === "research" && <ResearchPage onInquire={inquire} />}
+        {page === "research" &&
+          (isPaperRoute ? (
+            <PaperPage paper={paper} onBack={followPage} onInquire={inquire} />
+          ) : (
+            <ResearchPage onInquire={inquire} onOpenPaper={followPage} />
+          ))}
         {page === "writings" && <WritingsPage />}
         {page === "admin" && <AdminPage />}
       </main>
@@ -157,7 +174,7 @@ function App() {
               className="admin-link"
               aria-label="Open admin dashboard"
               title="Admin"
-              onClick={(event) => followPage(event, "admin")}
+              onClick={followPage}
             >
               ⚙
             </a>

@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEventHandler } from "react";
 import {
   getCachedContentEntries,
   getContentEntries,
   resolveApiUrl,
   type ContentEntry,
 } from "../content";
+import { includePaperPages, type ArchiveEntry } from "../papers";
 
 type ArchivePageProps =
-  | { kind: "research"; onInquire: (title: string) => void }
+  | {
+      kind: "research";
+      onInquire: (title: string) => void;
+      onOpenPaper: MouseEventHandler<HTMLAnchorElement>;
+    }
   | { kind: "writings" };
 
 const publicationDate = new Intl.DateTimeFormat("en", {
@@ -16,11 +21,20 @@ const publicationDate = new Intl.DateTimeFormat("en", {
   day: "2-digit",
   timeZone: "UTC",
 });
+const publicationMonth = new Intl.DateTimeFormat("en", {
+  year: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 
 function EntryDate({ date }: { date: string }) {
+  const monthOnly = date.length === 7;
+  const formatter = monthOnly ? publicationMonth : publicationDate;
   return (
     <time dateTime={date}>
-      {publicationDate.format(new Date(`${date}T00:00:00Z`))}
+      {formatter.format(
+        new Date(`${monthOnly ? `${date}-01` : date}T00:00:00Z`),
+      )}
     </time>
   );
 }
@@ -28,9 +42,11 @@ function EntryDate({ date }: { date: string }) {
 function ResearchEntry({
   item,
   onInquire,
+  onOpenPaper,
 }: {
-  item: ContentEntry;
+  item: ArchiveEntry;
   onInquire: (title: string) => void;
+  onOpenPaper: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <article className="archive-frame research-card">
@@ -49,8 +65,16 @@ function ResearchEntry({
       <div className="research-detail">
         <EntryDate date={item.publication_date} />
         <h2>
-          <a href={item.url} target="_blank" rel="noopener noreferrer">
-            {item.title} <span className="diagonal-arrow" aria-hidden="true" />
+          <a
+            href={item.paperPath ?? item.url}
+            target={item.paperPath ? undefined : "_blank"}
+            rel={item.paperPath ? undefined : "noopener noreferrer"}
+            onClick={item.paperPath ? onOpenPaper : undefined}
+          >
+            {item.title}{" "}
+            {!item.paperPath && (
+              <span className="diagonal-arrow" aria-hidden="true" />
+            )}
           </a>
         </h2>
         <p>{item.description}</p>
@@ -84,7 +108,11 @@ export function ArchivePage(props: ArchivePageProps) {
       })
       .catch(() => {
         if (active) {
-          setError("The archive could not be loaded. Please try again later.");
+          setError(
+            kind === "research"
+              ? "Other research entries could not be loaded."
+              : "The archive could not be loaded. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -96,13 +124,14 @@ export function ArchivePage(props: ArchivePageProps) {
   }, [kind]);
 
   const research = kind === "research";
+  const indexItems = research ? includePaperPages(items) : items;
   const years = [
-    ...new Set(items.map((item) => item.publication_date.slice(0, 4))),
+    ...new Set(indexItems.map((item) => item.publication_date.slice(0, 4))),
   ]
     .sort()
     .reverse();
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visibleItems = items.filter(
+  const visibleItems = indexItems.filter(
     (item) =>
       (!year || item.publication_date.startsWith(year)) &&
       (!normalizedQuery ||
@@ -144,14 +173,14 @@ export function ArchivePage(props: ArchivePageProps) {
           {error}
         </p>
       )}
-      {!loading && !error && !items.length && (
+      {!loading && !error && indexItems.length === 0 && (
         <p className="archive-status">
           {research
             ? "No research has been published here yet."
             : "No writings have been published here yet."}
         </p>
       )}
-      {!loading && !error && items.length > 0 && (
+      {indexItems.length > 0 && (
         <>
           <label className="archive-search">
             <span>Search /</span>
@@ -174,6 +203,7 @@ export function ArchivePage(props: ArchivePageProps) {
                   key={item.id}
                   item={item}
                   onInquire={props.onInquire}
+                  onOpenPaper={props.onOpenPaper}
                 />
               ))}
             </div>
